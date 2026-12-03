@@ -1,22 +1,30 @@
 # PALANCÃO — tu queres, nós temos.
-Plataforma de **produtos e serviços digitais** para Angola. Esta é a **Etapa A (frontend)**: site estático (HTML + CSS + JS), sem build, pronto para GitHub Pages.
 
-## Executar
-Abrir `index.html` ou, melhor: `python3 -m http.server 8000` e visitar `http://localhost:8000`.
-**Publicar:** GitHub → Settings → Pages → Branch `main` / pasta raiz.
+Marketplace de produtos e serviços digitais para Angola. Esta versão é um frontend estático (HTML, CSS e JavaScript), sem build, publicado pelo GitHub Pages.
 
-## Estrutura
-`index.html` · `css/style.css` · `js/app.js` (rotas por `#/...`, páginas, formulários, adaptadores `api`) · `js/icons.js` (ícones SVG locais da interface) · `assets/` (marca, mascotes, pagamentos) · `docs/` (prompt mestre, referências visuais, prompt da Etapa B) · `SUPABASE_HANDOFF.md`.
+## Navegação e fluxos previstos
 
-## Real vs. simulado
-**Funciona de verdade:** navegação e responsividade (mobile com barra inferior + “Mais”, desktop com cabeçalho), pesquisa e filtros (categoria, tipo, preço, ordenação) sobre dados demo, favoritos e modo noturno (localStorage), validação de formulários, upload de imagem com **limite de 3 MB**, verificação do tipo real (JPEG/PNG/WebP), redimensionamento e compressão para WebP no cliente, WhatsApp/e-mail oficiais, mensagem “sem agentes disponíveis” com “Tentar novamente”.
-**Simulado (marcado DEMO):** catálogo, sessão (sem autenticação real), publicação, pedidos “Eu quero”, denúncias. Nada é guardado nem pago; sem métricas, avaliações ou verificações inventadas.
-**Depende do backend (Etapa B):** Auth, base de dados, RLS, Storage, mensagens, notificações, pedidos de assistência a agentes, denúncias, avaliações, painel admin e área do agente. O PALANCÃO não tem checkout, carteira, pagamentos, transações, comprovativos, entregas ou comissões dentro do sistema.
-**Ainda por construir nesta etapa:** editar/pausar publicação, detalhe de negociação, formulário de proposta, páginas internas completas do agente e do admin, galeria multi-imagem.
+- **Eu quero / Catálogo:** explorar produtos e serviços, pesquisar e filtrar por categoria, tipo e preço.
+- **Produtos digitais:** ver o anúncio e o perfil do vendedor, falar directamente ou pedir ajuda opcional de um agente verificado. A comissão do agente é 5% do valor da compra.
+- **Serviços:** negociar directamente com o profissional; a intermediação de agente não se aplica.
+- **Anunciar:** criar perfil profissional e publicar produto ou serviço.
+- **Agentes:** candidatura revista pela administração; após aprovação, o agente recebe ID e credenciais temporárias, completa o perfil e indica áreas de actuação.
+- **Administração:** rever publicações e denúncias, gerir agentes e escolher anúncios que aparecem em destaque. Os produtos da administração são apresentados como anúncios normais, sem uma etiqueta pública de administrador.
 
-## Regras respeitadas
-Só PayPay AO e Multicaixa Express (nunca PayPal) · sem chaves no código · imagens >3 MB rejeitadas · vendedor = modo ativado na conta normal · agente só via WhatsApp + registo por admin.
-Nota: as referências visuais mostram PayPal e estatísticas (+12K…); seguiu-se o prompt mestre (sem PayPal, sem números inventados).
+## Estado desta versão
 
-## Regras de negócio (atualizadas)
-O site não recebe nem regista dinheiro. Produtos: conversa e agente opcional (paga ao agente, que retém até confirmação e envia ao vendedor com 5%). Serviços: contacto direto, WhatsApp opcional. Navegar é livre; login só para conversar, solicitar agente, publicar, favoritar e denunciar.
+O catálogo começa vazio e só deve mostrar anúncios reais aprovados. Não há autenticação, persistência, mensagens privadas, denúncias, avaliações nem acções de administração ligadas ao backend. As telas explicam quando uma acção não está activa. Os formulários de conta não guardam palavras-passe nem fingem iniciar sessão.
+
+A navegação, categorias, pesquisa, filtros, tema, estados vazios, composição visual das páginas, validação e pré-visualização de imagens funcionam no frontend. A imagem original tem limite de 3 MB, é validada por tipo real e optimizada para WebP, até 1600 px.
+
+## Agente e pagamentos
+
+A ajuda do agente é opcional e aplica-se a compras de produtos digitais. No fluxo descrito pelo proprietário, comprador e vendedor transferem directamente para o agente atribuído; este aguarda a confirmação do comprador e depois paga ao vendedor, retendo 5%. Esta transferência não é processada nem registada pelo PALANCÃO. Antes de produção, devem ser revistos o enquadramento jurídico, os termos, a forma de verificação do agente e as instruções de segurança para transferências.
+
+Para serviços, comprador e profissional combinam directamente o trabalho e o pagamento. Uma avaliação só deve poder ser publicada após o fluxo real de serviço estar integrado.
+
+## Desenvolvimento
+
+Abrir `index.html` ou executar `python3 -m http.server 8000`. A camada de dados futura deve ficar centralizada nos adaptadores de `js/app.js`. O contrato de integração e as regras de segurança estão em `SUPABASE_HANDOFF.md`.
+
+Não guardar segredos no frontend. Nunca confiar num papel de administrador ou agente definido apenas no browser. Aplicar RLS às tabelas e validar os papéis no servidor.

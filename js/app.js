@@ -1,100 +1,527 @@
-/* PALANCÃO — Etapa A (frontend). Dados marcados DEMO; serviços em `api` são substituíveis por Supabase (ver SUPABASE_HANDOFF.md). */
-const WA='https://wa.me/244955614045',MAIL='palancao@gmail.com',MAXB=3*1024*1024;
-const $=s=>document.querySelector(s),ls=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},sv=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ic=n=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n]||ICONS.mais}</svg>`;
-const kz=n=>n==null?'Sob orçamento':String(n).replace(/\B(?=(\d{3})+(?!\d))/g,'.')+' Kz';
-const user=()=>ls('pl_user',null),toast=m=>{const t=$('#toast');t.textContent=m;t.className='show';clearTimeout(toast.t);toast.t=setTimeout(()=>t.className='',3200)};
-const CATS=['Desenvolvimento Web e Aplicações','Design e Criatividade','Marketing Digital','Produtos Digitais e Software','Educação Online e Cursos','Consultoria e Serviços Digitais','Gestão e Automação','Assistência Virtual e Suporte','Produtos Digitais para Criadores','Outras Categorias'];
-const DEMO=[];
-/* Adaptadores — substituir por Supabase na Etapa B */
-const api={findAgent:async()=>[],listItems:async()=>DEMO,signIn:async e=>sv('pl_user',{email:e,seller:false,demo:true}),signOut:async()=>localStorage.removeItem('pl_user')};
-const PAY=`<span class="row" style="gap:8px"><img src="assets/img/paypay.jpg" alt="PayPay AO" height="32" style="border-radius:8px;height:32px;width:auto"><img src="assets/img/multicaixa-express.jpg" alt="Multicaixa Express" style="border-radius:8px;height:32px;width:auto"></span>`;
-const demo='';
-const CI=['portfolio','pesquisa','mensagens','categorias','inicio','agente','mais','perfil','favoritos','notificacoes'];
-const chip=(c,i)=>`<a class="chip" href="#/nos-temos?c=${i}"><span class="cdot">${ic(CI[i])}</span>${c}</a>`;
-const FEE='O agente é opcional. O comprador paga ao agente, que guarda o valor até o comprador confirmar a receção, depois envia ao vendedor e fica com 5%.';
-const card=i=>`<a class="card pc" href="#/${i.k}/${i.id}"><button class="star" data-act="fav" data-id="${i.id}" aria-label="Favoritar">${ic('favoritos')}</button><div class="thumb">${ic(i.k=='produto'?'portfolio':'agente')}</div><h3>${esc(i.t)}</h3><span class="tag">${i.k=='produto'?'Produto':'Serviço'}</span><b>${i.p==null?'Sob orçamento':kz(i.p)}</b></a>`;
-const empty=(t,s,b='')=>`<div class="card" style="text-align:center;padding:32px"><h3>${t}</h3><p class="mut" style="margin:8px 0 14px">${s}</p>${b}</div>`;
-const needBackend=t=>empty(t,'Esta área está desenhada, mas depende do backend (Supabase, Etapa B). Sem dados reais, nada é inventado aqui.','<a class="btn" href="#/">Voltar ao início</a>');
-const field=(l,n,x='',req=1)=>`<label class="${req?'req':''}" for="${n}">${l}</label><input id="${n}" name="${n}" ${req?'required':''} ${x}>`;
-const catSel=()=>`<label class="req" for="cat">Categoria</label><select id="cat" name="cat" required><option value="">Selecionar categoria</option>${CATS.map((c,i)=>`<option value="${i}">${c}</option>`).join('')}</select>`;
-const guard=f=>user()?f():`<div class="wrap">${empty('Entre para continuar','Esta ação pessoal exige conta.','<a class="btn p" href="#/entrar">Entrar</a> <a class="btn" href="#/criar-conta">Criar conta</a>')}</div>`;
-const W=b=>`<div class="wrap">${b}</div>`;
-const upload=()=>`<label class="drop" for="img">${ic('portfolio')}<br><b>Adicionar imagem</b><br><span class="mut sm">JPEG, PNG ou WebP · máx. 3 MB · é otimizada antes do envio</span><input id="img" type="file" accept="image/jpeg,image/png,image/webp" hidden data-act="img"><span id="pv"></span></label><p class="err" id="imgerr"></p>`;
-const priceBox=`<div class="row">${'<div>'+field('Preço (Kz)','price','type=number min=1 inputmode=numeric placeholder="Ex: 25000"')+'</div>'}</div>`;
-const pays=`<fieldset class="payment-methods"><legend class="req">Métodos de pagamento aceites</legend><label class="checkline"><input type="checkbox" name="pay" value="paypay"> PayPay AO</label><label class="checkline"><input type="checkbox" name="pay" value="mcx"> Multicaixa Express</label><p class="mut sm">Selecione pelo menos um método. Nenhum pagamento é realizado dentro do PALANCÃO.</p><div class="payment-details" data-pay-details="paypay" hidden>${field('Dados de recebimento PayPay AO','paypay_detail','autocomplete=off',0)}</div><div class="payment-details" data-pay-details="mcx" hidden>${field('Dados de recebimento Multicaixa Express','mcx_detail','autocomplete=off',0)}</div><p class="mut sm">Os dados de recebimento são privados e só devem ser apresentados a utilizadores autorizados durante o contacto sobre o anúncio.</p></fieldset>`;
-const authForm=(n,t,btn,extra='')=>W(`<div class="card" style="max-width:440px;margin:auto"><h2>${t}</h2><p class="mut sm">Entre para conversar, publicar e guardar favoritos.</p><form data-form="${n}" novalidate>${extra}${field('E-mail','email','type=email autocomplete=email')}${n=='recover'?'':field('Palavra-passe','pw','type=password minlength=8 autocomplete=current-password')}<br><button class="btn p full">${btn}</button></form><p class="sm" style="margin-top:14px">${n=='login'?'<a class="cy" href="#/recuperar">Esqueci a palavra-passe</a> · <a class="cy" href="#/criar-conta">Criar conta</a>':'<a class="cy" href="#/entrar">Já tenho conta</a>'}</p></div>`);
-const ADM=['Dashboard','Utilizadores','Vendedores','Agentes','Categorias','Produtos','Serviços','Pedidos Eu quero','Denúncias','Avaliações','Banners','Destaques','Notificações','Configurações'];
-const catalog=async q=>{const it=await api.listItems(),s=(q.get('q')||'').toLowerCase(),c=q.get('c'),k=q.get('k')||(q.get('only')||''),m=+q.get('max')||0,o=q.get('o');
- let r=it.filter(i=>(!s||i.t.toLowerCase().includes(s)||CATS[i.c].toLowerCase().includes(s))&&(!c||i.c==c)&&(!k||i.k==k)&&(!m||(i.p!=null&&i.p<=m)));
- if(o=='asc')r.sort((a,b)=>(a.p??1e12)-(b.p??1e12));if(o=='desc')r.sort((a,b)=>(b.p??-1)-(a.p??-1));
- return `<form data-form="filter" class="row card" style="margin-bottom:14px"><div><label for="q">Pesquisa</label><input id="q" name="q" value="${esc(q.get('q')||'')}" placeholder="O que procuras hoje?"></div><div><label for="c">Categoria</label><select id="c" name="c"><option value="">Todas</option>${CATS.map((x,i)=>`<option value="${i}" ${c==i?'selected':''}>${x}</option>`).join('')}</select></div><div><label for="k">Tipo</label><select id="k" name="k"><option value="">Todos</option><option value="produto" ${k=='produto'?'selected':''}>Produtos</option><option value="servico" ${k=='servico'?'selected':''}>Serviços</option></select></div><div><label for="max">Preço máx. (Kz)</label><input id="max" name="max" type="number" min="0" value="${m||''}"></div><div><label for="o">Ordenar</label><select id="o" name="o"><option value="">Recentes</option><option value="asc" ${o=='asc'?'selected':''}>Preço ↑</option><option value="desc" ${o=='desc'?'selected':''}>Preço ↓</option></select></div><div style="align-self:end"><button class="btn p full">Aplicar</button></div></form><p class="mut sm" style="margin-bottom:10px">${r.length} resultado(s)</p>${r.length?`<div class="grid">${r.map(card).join('')}</div>`:empty('Sem resultados','Experimente outros filtros ou publique um pedido.','<a class="btn p" href="#/eu-quero">Criar um pedido</a>')}`};
-const R={
-'/':async()=>`<div class="wrap"><section class="hero"><div><span class="tag">Plataforma digital de serviços e produtos</span><h1 style="margin-top:12px">Tu queres,<br><span class="cy">nós temos.</span></h1><p class="mut" style="margin:14px 0">Encontre ou ofereça serviços e produtos digitais, conecte-se com profissionais e realize os seus projetos.</p><form data-form="search" class="search" role="search"><input name="q" placeholder="O que procuras hoje?" aria-label="Pesquisar"><button aria-label="Pesquisar">${ic('pesquisa')}</button></form><div class="row" style="margin-top:14px"><a class="btn p" href="#/eu-quero">${ic('pesquisa')} Eu quero · Pedir algo</a><a class="btn" href="#/nos-temos">+ Nós temos · Anunciar</a></div></div><div class="mascots"><img class="hero-img" src="assets/img/hero.png" alt="Mascotes PALANCÃO com os ecrãs Eu quero e Nós temos"></div></section>
-<section style="margin-top:26px"><h2>Categorias em destaque</h2><div class="strip">${CATS.map(chip).join('')}</div><p style="margin-top:10px"><a class="cy" href="#/categorias">Ver todas as categorias →</a></p></section>
-<section style="margin-top:26px"><h2>Anúncios recentes</h2>${DEMO.length?`<div class="grid">${DEMO.slice(0,6).map(card).join('')}</div>`:`<div class="grid">${'<div class="card sk"></div>'.repeat(3)}</div><p class="mut sm" style="margin-top:10px">Ainda não há anúncios. Seja o primeiro a publicar.</p>`}</section>
-<section class="row" style="margin-top:26px"><div class="card"><h3>Não encontra o que procura?</h3><p class="mut sm" style="margin:6px 0 12px">Publique um pedido e deixe a comunidade encontrar por si.</p><a class="btn p" href="#/eu-quero">Criar um pedido →</a></div><div class="card"><h3>Faça parte da comunidade</h3><p class="mut sm" style="margin:6px 0 12px">Cadastre-se e comece a explorar.</p><a class="btn" href="#/criar-conta">Criar conta gratuita →</a></div></section></div>`,
-'/nos-temos':async(_,q)=>W(`<h2>Nós temos</h2>${await catalog(q)}`),
-'/pesquisa':async(_,q)=>W(`<h2>Resultados para “${esc(q.get('q')||'')}”</h2>${await catalog(q)}`),
-'/servicos':async(_,q)=>{q.set('k','servico');return W(`<h2>Serviços digitais</h2>${await catalog(q)}`)},
-'/categorias':()=>W(`<h2>Categorias</h2><div class="strip all">${CATS.map(chip).join('')}</div>`),
-'/produto':async id=>{const i=DEMO.find(x=>x.id==id&&x.k=='produto');return i?W(det(i)):R['404']()},
-'/servico':async id=>{const i=DEMO.find(x=>x.id==id&&x.k=='servico');return i?W(det(i)):R['404']()},
-'/eu-quero':()=>W(`<h2>Eu quero</h2><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><form class="card" data-form="want" novalidate><h3>Criar pedido</h3>${field('Título','title','maxlength=100')}${catSel()}<label class="req" for="desc">Descrição</label><textarea id="desc" name="desc" required rows=4></textarea>${field('Orçamento (Kz, opcional)','bud','type=number min=0',0)}${field('Prazo (opcional)','dl','type=date',0)}<br><button class="btn p full">Publicar pedido</button></form><div>${empty('Ainda sem pedidos publicados','Os pedidos reais aparecem aqui quando o backend estiver ligado. Vendedores poderão responder com propostas.')}</div></div>`),
-'/pedidos':()=>R['/eu-quero'](),
-'/profissionais':()=>W(`<h2>Profissionais</h2>${empty('Ainda sem perfis públicos','Os perfis e portefólios reais surgem quando existirem vendedores registados.','<a class="btn p" href="#/vendedor">Tornar-me vendedor</a>')}`),
-'/portfolio':()=>guard(()=>W(`<h2>O meu portefólio</h2>${user().seller?`<div class="row"><a class="btn p" href="#/publicar-servico">Adicionar serviço</a><a class="btn" href="#/publicar-produto">Adicionar produto</a></div>`:empty('Ativa o modo vendedor','Cria o teu perfil profissional e apresenta os teus trabalhos.','<a class="btn p" href="#/vendedor">Tornar-me vendedor</a>')}<div style="margin-top:16px">${empty('Ainda sem trabalhos publicados','Os teus trabalhos e anúncios aparecerão aqui depois de ligados ao backend.')}</div>`)),
-'/entrar':()=>authForm('login','Entrar','Entrar'),
-'/criar-conta':()=>authForm('signup','Criar conta gratuita','Criar conta',field('Nome','name','autocomplete=name')),
-'/recuperar':()=>authForm('recover','Recuperar palavra-passe','Enviar ligação'),
-'/vendedor':()=>guard(()=>W(`<div class="card" style="max-width:520px;margin:auto"><h2>Tornar-me vendedor</h2><p class="mut">Sem aprovação prévia: complete o portefólio e comece a publicar. A administração pode restringir contas em caso de abuso.</p><form data-form="seller" novalidate>${field('Nome de apresentação','sn')}<label class="req" for="bio">Biografia</label><textarea id="bio" name="bio" required rows=3></textarea><br><button class="btn p full">Ativar modo vendedor</button></form></div>`)),
-'/publicar':()=>guard(()=>W(`<h2>O que vai publicar?</h2><div class="grid wide"><a class="card" href="#/publicar-produto"><h3>Produto</h3><p class="mut sm">Chat com o comprador e agente opcional.</p></a><a class="card" href="#/publicar-servico"><h3>Serviço</h3><p class="mut sm">Contacto direto, com WhatsApp opcional.</p></a></div>`)),
-'/publicar-produto':()=>guard(()=>user().seller?W(`<form class="card" data-form="pub" novalidate style="max-width:560px;margin:auto"><h2>Publicar produto</h2>${upload()}${field('Título do produto','title')}${catSel()}<label class="req" for="desc">Descrição</label><textarea id="desc" name="desc" required rows=4></textarea>${priceBox}${pays}<p class="mut sm">Dados de recebimento são privados e configurados no backend.</p><br><button class="btn p full">Publicar produto</button></form>`):R['/vendedor']()),
-'/publicar-servico':()=>guard(()=>user().seller?W(`<form class="card" data-form="pub" novalidate style="max-width:560px;margin:auto"><h2>Publicar serviço</h2>${upload()}${field('Nome do serviço','title')}${catSel()}<label class="req" for="desc">Descrição</label><textarea id="desc" name="desc" required rows=4></textarea>${field('Preço fixo (Kz) — deixe vazio para “Sob orçamento”','price','type=number min=1',0)}${field('Prazo estimado (opcional)','dl','',0)}${field('WhatsApp (opcional)','wa','type=tel placeholder="+244 …"',0)}<p class="mut sm">O cliente fala consigo diretamente, pelo WhatsApp se indicar.</p><br><button class="btn p full">Publicar serviço</button></form>`):R['/vendedor']()),
-'/mensagens':()=>guard(()=>W(`<h2>Mensagens</h2>${empty('Sem conversas','As conversas reais (com contexto do anúncio ou pedido) dependem do backend.','<a class="btn p" href="#/nos-temos">Explorar</a>')}`)),
-'/notificacoes':()=>guard(()=>W(`<h2>Notificações</h2>${empty('Sem notificações','Nada por ler.')}`)),
-'/favoritos':()=>guard(()=>{const f=ls('pl_fav',[]),r=DEMO.filter(i=>f.includes(i.id));return W(`<h2>Favoritos</h2>${r.length?`<div class="grid">${r.map(card).join('')}</div>`:empty('Sem favoritos','Toque no coração num anúncio para guardar.')}`)}),
-'/perfil':()=>guard(()=>W(`<div class="card" style="max-width:560px;margin:auto"><h2>${esc(user().email)} ${demo}</h2><div class="list">${[['vendedor','portfolio','O meu portefólio / modo vendedor'],['publicar','mais','Publicar anúncio'],['eu-quero','pesquisa','Meus pedidos'],['favoritos','favoritos','Favoritos'],['mensagens','mensagens','Mensagens'],['notificacoes','notificacoes','Notificações'],['definicoes','mais','Definições e modo noturno'],['contacto','agente','Ajuda e suporte']].map(([h,i,t])=>`<a href="#/${h}">${ic(i)}${t}</a>`).join('')}<a href="#/entrar" data-act="logout" style="color:var(--err)">Terminar sessão</a></div></div>`)),
-'/definicoes':()=>W(`<div class="card" style="max-width:520px;margin:auto"><h2>Definições</h2><button class="btn full" data-act="theme">Alternar modo noturno / claro</button></div>`),
-'/quero-ser-agente':()=>W(`<div class="card" style="max-width:640px;margin:auto"><h2>Quero ser agente PALANCÃO</h2><p class="mut" style="margin:8px 0 14px">O agente ajuda comprador e vendedor quando pedem. Recebe o pagamento do comprador, guarda-o até este confirmar a receção, envia-o ao vendedor e fica com 5%. Não há conta automática: fale connosco pelo WhatsApp, a equipa avalia e o administrador cria o seu acesso.</p><a class="btn w full" href="${WA}" target="_blank" rel="noopener">Candidatar-me pelo WhatsApp +244 955 614 045</a></div>`),
-'/agente':()=>guard(()=>W(`<div class="agent-head"><div><span class="tag">Área reservada</span><h2>Olá, agente PALANCÃO</h2><p class="mut">Entra nas conversas quando o comprador solicita. Recebe o pagamento, guarda-o até à confirmação de receção, envia ao vendedor e retém 5%. O PALANCÃO não regista dinheiro.</p></div><span class="status-pill">Acesso de agente</span></div><div class="grid agent-grid"><section class="card"><h3>Pedidos de assistência</h3><p class="mut sm">Os pedidos atribuídos aparecerão aqui após a ligação ao Supabase.</p><a class="btn p full" href="#/notificacoes">Ver notificações</a></section><section class="card"><h3>Conversas</h3><p class="mut sm">Contacta comprador e vendedor para facilitar a comunicação.</p><a class="btn full" href="#/mensagens">Abrir mensagens</a></section><section class="card"><h3>WhatsApp PALANCÃO</h3><p class="mut sm">Usa canais externos quando for necessário coordenar a conversa.</p><a class="btn w full" href="${WA}" target="_blank" rel="noopener">Abrir WhatsApp</a></section><section class="card"><h3>Disponibilidade</h3><p class="mut sm">O estado online/offline será ligado ao perfil de agente no backend.</p><span class="tag demo">Demonstração</span></section></div>`)),
-'/admin':()=>guard(()=>W(`<h2>Painel administrativo</h2><div class="grid wide"><form class="card" data-form="agentnew" novalidate><h3>Criar agente</h3>${field('Nome','an')}${field('E-mail de acesso','ae','type=email')}${field('WhatsApp','aw','type=tel')}${field('Palavra-passe inicial','ap','type=password minlength=8')}<br><button class="btn p full">Criar agente</button></form>${['Denúncias','Publicações','Utilizadores'].map(t=>`<section class="card"><h3>${t}</h3><p class="mut sm">Sem registos. ${t=='Denúncias'?'Analise aqui as denúncias recebidas.':'Elimine aqui, indicando o motivo.'}</p></section>`).join('')}</div>`)),
-'/termos':()=>W(`<div class="card"><h2>Termos, privacidade e regras</h2><p class="mut">Só produtos e serviços digitais. Bens físicos não são permitidos. Pagamentos: PayPay AO e Multicaixa Express, combinados entre as partes. O agente é opcional e cobra 5%. Nunca partilhe credenciais em mensagens públicas. <b>Texto jurídico final a rever antes da produção.</b></p></div>`),
-'/contacto':()=>W(`<div class="card" style="max-width:560px;margin:auto"><h2>Contacto e suporte</h2><p class="mut" style="margin:8px 0 14px">${MAIL}</p><div class="row"><a class="btn w" href="${WA}" target="_blank" rel="noopener">WhatsApp +244 955 614 045</a><a class="btn" href="mailto:${MAIL}">Enviar e-mail</a></div></div>`),
-'/denunciar':id=>guard(()=>W(`<form class="card" data-form="report" novalidate style="max-width:520px;margin:auto"><h2>Denunciar</h2><label class="req" for="why">Motivo</label><select id="why" required><option value="">Selecionar</option>${['Fraude','Produto diferente do anunciado','Serviço incumprido','Abuso','Conteúdo proibido','Falsificação/direitos','Má conduta de agente','Outro'].map(m=>`<option>${m}</option>`).join('')}</select><label class="req" for="d">Descrição</label><textarea id="d" required rows=4></textarea><br><button class="btn p full">Enviar denúncia</button></form>`)),
-'404':()=>W(empty('Página não encontrada','Verifique o endereço.','<a class="btn p" href="#/">Início</a>'))};
-const det=i=>`<a class="back" href="javascript:history.back()">${ic('inicio')} Voltar</a><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))"><div class="thumb" style="height:260px">${ic(i.k=='produto'?'portfolio':'agente')}</div><div><span class="tag">${i.k=='produto'?'Produto':'Serviço'}</span>${demo}<h2 style="margin-top:8px">${esc(i.t)}</h2><p class="mut">${CATS[i.c]} · Vendedor demonstrativo (sem selo de verificação)</p><p style="font:700 28px system-ui;margin:10px 0">${kz(i.p)}</p><p class="mut">Descrição ilustrativa para demonstração do layout.</p>${i.k=='produto'?`<h3 style="margin-top:14px">Métodos aceites pelo vendedor</h3>${PAY}<p class="mut sm" style="margin-top:8px">${FEE} Também pode negociar sozinho com o vendedor. O PALANCÃO não recebe dinheiro.</p><p style="margin-top:16px"><button class="btn p full" data-act="agent">${ic('agente')} Solicitar agente (5%)</button></p>`:`<p style="margin-top:16px"><a class="btn p full" href="#/mensagens">Enviar mensagem / Negociar</a></p>`}<div class="row" style="margin-top:10px"><button class="btn sm" data-act="fav" data-id="${i.id}">${ic('favoritos')} Favoritar</button><button class="btn sm" data-act="share">Partilhar</button><a class="btn sm" href="#/denunciar/${i.id}">Denunciar</a></div></div></div>`;
-const TABS=[['','inicio','Início'],['categorias','categorias','Categorias'],['mensagens','mensagens','Mensagens'],['portfolio','portfolio','Portefólio'],['perfil','perfil','Perfil']],NAV=[['','Início'],['categorias','Categorias'],['servicos','Serviços'],['profissionais','Profissionais'],['portfolio','Portefólio'],['pedidos','Pedidos'],['mensagens','Mensagens']];
-function shell(){$('body>footer')?.remove();$('#shell').innerHTML=`<header><a class="logo" href="#/" aria-label="PALANCÃO — início"><img src="assets/img/logo.png" alt="PALANCÃO, tu queres, nós temos."></a><nav aria-label="Principal">${NAV.map(([h,t])=>`<a href="#/${h}" data-n="${h}">${t}</a>`).join('')}</nav><div class="sp"><a class="ib" href="#/notificacoes" aria-label="Notificações">${ic('notificacoes')}</a><a class="ib" href="#/${user()?'perfil':'entrar'}" aria-label="Perfil">${ic('perfil')}</a></div></header><nav id="tabs" aria-label="Navegação móvel">${TABS.map(([h,i,t])=>`<a href="#/${h}" data-n="${h}">${ic(i)}${t}</a>`).join('')}<button data-act="more">${ic('mais')}Mais</button></nav><footer>Plataforma de produtos e serviços digitais em Angola · <a href="#/contacto">Suporte</a> · <a href="#/termos">Termos</a> · <a href="#/quero-ser-agente">Quero ser agente</a> · <a href="${WA}" target="_blank" rel="noopener">WhatsApp</a></footer>`;$('#app').after($('footer'))}
-async function route(){const h=location.hash.slice(1)||'/',[p,qs]=h.split('?'),pt=p.split('/').filter(Boolean),k='/'+(pt[0]||''),f=R[k]||R['404'];
- $('#app').innerHTML='<div class="wrap mut">A carregar…</div>';try{$('#app').innerHTML=await f(pt[1],new URLSearchParams(qs||''))}catch(e){$('#app').innerHTML=W(empty('Ocorreu um erro','Tente novamente.'))}
- document.querySelectorAll('[data-n]').forEach(a=>a.classList.toggle('on',a.dataset.n==(pt[0]||'')));scrollTo(0,0)}
-async function prep(f){if(f.size>MAXB)throw'A imagem deve ter no máximo 3 MB. Escolha uma imagem mais leve.';const b=new Uint8Array(await f.slice(0,12).arrayBuffer());
- const jpeg=b[0]===0xff&&b[1]===0xd8&&b[2]===0xff;const png=b.length>=8&&[137,80,78,71,13,10,26,10].every((v,i)=>b[i]===v);const webp=b.length>=12&&String.fromCharCode(...b.slice(0,4))==='RIFF'&&String.fromCharCode(...b.slice(8,12))==='WEBP';if(!(jpeg||png||webp))throw'Formato inválido. Use JPEG, PNG ou WebP.';
- const m=await createImageBitmap(f),s=Math.min(1,1600/Math.max(m.width,m.height)),c=document.createElement('canvas');c.width=Math.round(m.width*s);c.height=Math.round(m.height*s);c.getContext('2d').drawImage(m,0,0,c.width,c.height);
- return new Promise((resolve,reject)=>c.toBlob(blob=>blob?resolve(blob):reject('Não foi possível otimizar esta imagem.'),'image/webp',.82))}
-document.addEventListener('change',async e=>{const t=e.target;if(t.dataset.act!='img'||!t.files[0])return;const er=$('#imgerr');er.textContent='';
- try{const b=await prep(t.files[0]);$('#pv').innerHTML=`<img alt="Pré-visualização" src="${URL.createObjectURL(b)}"><span class="sm ok">${Math.round(t.files[0].size/1024)} KB → ${Math.round(b.size/1024)} KB (WebP)</span>`;t.form.imgBlob=b}catch(x){t.value='';$('#pv').innerHTML='';er.textContent=x}});
-document.addEventListener('change',e=>{if(e.target.matches('input[name=pay]')){const form=e.target.form;form.querySelectorAll('[data-pay-details]').forEach(box=>{const selected=[...form.querySelectorAll('input[name=pay]:checked')].some(x=>x.value===box.dataset.payDetails);box.hidden=!selected;const input=box.querySelector('input');if(input)input.required=selected})}});
-document.addEventListener('submit',async e=>{const f=e.target,n=f.dataset.form;if(!n)return;e.preventDefault();
- if(n=='search'||n=='filter'){const q=new URLSearchParams(new FormData(f));[...q.keys()].forEach(k=>!q.get(k)&&q.delete(k));return location.hash=`#/${n=='search'?'pesquisa':'nos-temos'}?${q}`}
- if(!f.checkValidity())return f.reportValidity();
- if(n=='login'||n=='signup'){await api.signIn(f.email.value);shell();toast('Sessão iniciada.');return location.hash='#/perfil'}
- if(n=='recover')return toast('Demonstração: o envio de e-mail depende do backend.');
- if(n=='seller'){sv('pl_user',{...user(),seller:true});return toast('Modo vendedor ativado (demonstração).'),location.hash='#/publicar-produto'}
- if(n=='pub'&&!f.imgBlob)return $('#imgerr').textContent='Imagem principal obrigatória.';
- if(n=='pub'&&!f.querySelector('input[name=pay]:checked'))return toast('Seleciona pelo menos um método de pagamento.');
- if(n=='pub'&&f.querySelector('input[name=pay][value=paypay]:checked')&&!f.querySelector('[name=paypay_detail]').value.trim())return toast('Preenche os dados de recebimento PayPay AO.');
- if(n=='pub'&&f.querySelector('input[name=pay][value=mcx]:checked')&&!f.querySelector('[name=mcx_detail]').value.trim())return toast('Preenche os dados de recebimento Multicaixa Express.');
- toast('Pronto. Fica guardado quando a base de dados estiver ligada.');if(n!='report')f.reset()});
-document.addEventListener('click',async e=>{const a=e.target.closest('[data-act]');if(!a)return;const t=a.dataset.act;
- if(t=='logout'){await api.signOut();shell()}
- if(t=='theme'){const l=document.documentElement.dataset.theme!='light';document.documentElement.dataset.theme=l?'light':'';sv('pl_theme',l)}
- if(t=='fav'){e.preventDefault();if(!user())return location.hash='#/entrar';const f=ls('pl_fav',[]),i=a.dataset.id,x=f.includes(i)?f.filter(v=>v!=i):[...f,i];sv('pl_fav',x);toast(x.includes(i)?'Guardado nos favoritos':'Removido dos favoritos')}
- if(t=='share'){const u=location.href;navigator.share?navigator.share({url:u}).catch(()=>{}):navigator.clipboard?.writeText(u).then(()=>toast('Ligação copiada'))}
- if(t=='agent'){if(!user())return location.hash='#/entrar';const ag=await api.findAgent();sheet(ag.length?'<h3>Agente atribuído</h3>':`<h3>Sem agentes disponíveis</h3><p class="mut" style="margin:8px 0">${FEE} Neste momento não temos agentes disponíveis.</p><button class="btn p full" data-act="agent">Tentar novamente</button>`)}
- if(t=='more')sheet(`<h3>Mais</h3><div class="list">${[['pedidos','pesquisa','Pedidos (Eu quero)'],['portfolio','portfolio','Portefólio'],['servicos','agente','Serviços'],['profissionais','portfolio','Profissionais'],['favoritos','favoritos','Favoritos'],['notificacoes','notificacoes','Notificações'],['definicoes','mais','Definições'],['quero-ser-agente','agente','Quero ser agente'],['termos','mais','Termos e regras'],['contacto','mensagens','Contacto e suporte']].map(([h,i,x])=>`<a href="#/${h}">${ic(i)}${x}</a>`).join('')}</div>`);
- if(t=='close')$('.sheet')?.remove()});
-function sheet(h){$('.sheet')?.remove();const s=document.createElement('div');s.className='sheet';s.innerHTML=`<div role="dialog" aria-modal="true">${h}<p style="margin-top:12px"><button class="btn full" data-act="close">Fechar</button></p></div>`;s.onclick=e=>{if(e.target==s||e.target.closest('a'))s.remove()};document.body.append(s)}
-document.documentElement.dataset.theme=ls('pl_theme',false)?'light':'';shell();addEventListener('hashchange',route);route();
+/* PALANCÃO — interface estática pré-Supabase. As acções de conta, publicação e compra só são activadas após integrar serviços reais. */
+const WA = 'https://wa.me/244955614045';
+const MAIL = 'palancao@gmail.com';
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const $ = (selector, root = document) => root.querySelector(selector);
+const ls = (key, fallback) => {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+};
+const saveLocal = (key, value) => localStorage.setItem(key, JSON.stringify(value));
+const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+  '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+}[char]));
+const icon = name => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ICONS.mais}</svg>`;
+const money = value => value == null || value === '' ? 'Sob orçamento' : `${new Intl.NumberFormat('pt-AO').format(Number(value))} Kz`;
+const currentUser = () => ls('pl_user', null);
+const CATEGORIES = [
+  'Desenvolvimento Web e Aplicações', 'Design e Criatividade', 'Marketing Digital',
+  'Produtos Digitais e Software', 'Educação Online e Cursos', 'Consultoria e Serviços Digitais',
+  'Gestão e Automação', 'Assistência Virtual e Suporte', 'Produtos Digitais para Criadores',
+  'Outras Categorias'
+];
+const CATEGORY_ICONS = ['portfolio', 'pesquisa', 'mensagens', 'categorias', 'inicio', 'agente', 'mais', 'perfil', 'favoritos', 'notificacoes'];
+const ITEMS = [];
+const api = {
+  listItems: async () => ITEMS,
+  findAgent: async () => [],
+  signOut: async () => localStorage.removeItem('pl_user')
+};
+
+function toast(message, kind = 'info') {
+  const element = $('#toast');
+  if (!element) return;
+  element.textContent = message;
+  element.dataset.kind = kind;
+  element.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => element.classList.remove('show'), 4600);
+}
+
+const field = (label, name, attributes = '', required = true, hint = '') => `
+  <div class="field">
+    <label ${required ? 'class="required"' : ''} for="${name}">${label}</label>
+    <input id="${name}" name="${name}" ${required ? 'required' : ''} ${attributes}>
+    ${hint ? `<small class="field-hint">${hint}</small>` : ''}
+  </div>`;
+const categorySelect = () => `
+  <div class="field"><label class="required" for="category">Categoria</label>
+    <select id="category" name="category" required>
+      <option value="">Escolher categoria</option>
+      ${CATEGORIES.map((category, index) => `<option value="${index}">${escapeHTML(category)}</option>`).join('')}
+    </select>
+  </div>`;
+const area = (label, name, hint = '', required = true) => `
+  <div class="field"><label ${required ? 'class="required"' : ''} for="${name}">${label}</label>
+    <textarea id="${name}" name="${name}" rows="4" ${required ? 'required' : ''}></textarea>
+    ${hint ? `<small class="field-hint">${hint}</small>` : ''}
+  </div>`;
+const emptyState = (title, copy, action = '') => `
+  <section class="empty-state"><span class="empty-icon">${icon('portfolio')}</span>
+    <h3>${title}</h3><p>${copy}</p>${action}</section>`;
+const notice = (title, copy, kind = 'info') => `
+  <div class="notice notice-${kind}" role="status"><span class="notice-mark">i</span>
+    <div><strong>${title}</strong><p>${copy}</p></div></div>`;
+const demoActionMessage = 'Ainda não está activo: esta demonstração não envia nem guarda os dados. A autenticação segura será ligada na etapa Supabase.';
+const page = content => `<div class="wrap">${content}</div>`;
+const requireAccount = content => currentUser()
+  ? content
+  : page(`<section class="access-card"><span class="eyebrow">A tua conta PALANCÃO</span><h1>Entra para continuar</h1>
+      <p>Explorar o catálogo é livre. Para conversar dentro da plataforma, guardar favoritos ou publicar, será necessária uma conta.</p>
+      ${notice('Acesso ainda em preparação', 'Não introduzas uma palavra-passe real nesta versão. As contas ainda não estão ligadas ao Supabase.')}
+      <div class="button-row"><a class="btn btn-primary" href="#/entrar">Entrar</a><a class="btn btn-secondary" href="#/criar-conta">Criar conta</a></div></section>`);
+
+function imageUpload() {
+  return `<div class="field"><label class="required" for="image">Imagem principal</label>
+    <label class="upload-box" for="image"><span class="upload-icon">${icon('portfolio')}</span>
+      <strong>Escolher imagem</strong><span>JPEG, PNG ou WebP até 3 MB</span>
+      <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp" hidden data-action="image">
+      <span id="image-preview" class="upload-preview"></span></label>
+    <small id="image-error" class="field-error" aria-live="polite"></small></div>`;
+}
+
+function categoryChip(category, index) {
+  return `<a class="category-chip" href="#/catalogo?c=${index}"><span class="category-icon">${icon(CATEGORY_ICONS[index])}</span><span>${escapeHTML(category)}</span></a>`;
+}
+
+function listingCard(item) {
+  const route = item.kind === 'service' || item.k === 'servico' ? 'servico' : 'produto';
+  const image = item.image_url || item.image || item.photo || '';
+  const title = item.title || item.t || 'Anúncio';
+  const categoryIndex = Number(item.category_id ?? item.category ?? item.c);
+  const category = CATEGORIES[categoryIndex] || item.category_name || 'Categoria';
+  const seller = item.seller_name || item.seller?.name || 'Vendedor PALANCÃO';
+  const rating = Number(item.rating || 0);
+  const isFeatured = Boolean(item.featured || item.is_featured);
+  return `<article class="listing-card">
+    <a class="listing-image" href="#/${route}/${encodeURIComponent(item.id)}" aria-label="Ver ${escapeHTML(title)}">
+      ${image ? `<img loading="lazy" src="${escapeHTML(image)}" alt="${escapeHTML(title)}">` : `<span class="image-placeholder">${icon(route === 'produto' ? 'portfolio' : 'agente')}</span>`}
+      ${isFeatured ? '<span class="listing-badge">Em destaque</span>' : ''}
+      ${currentUser() ? `<button class="favorite-button" type="button" data-action="favorite" data-id="${escapeHTML(item.id)}" aria-label="Guardar nos favoritos">${icon('favoritos')}</button>` : ''}
+    </a>
+    <div class="listing-content"><span class="listing-category">${escapeHTML(category)}</span>
+      <a href="#/${route}/${encodeURIComponent(item.id)}" class="listing-title">${escapeHTML(title)}</a>
+      <div class="listing-meta"><span>${escapeHTML(seller)}</span>${item.verified ? '<span class="verified-label">Verificado</span>' : ''}</div>
+      <div class="listing-bottom"><strong>${money(item.price ?? item.p)}</strong>${rating > 0 ? `<span class="rating">★ ${rating.toFixed(1)}${item.rating_count ? ` (${Number(item.rating_count)})` : ''}</span>` : ''}</div>
+    </div></article>`;
+}
+
+async function catalogPage(params = new URLSearchParams(), title = 'Explorar o catálogo') {
+  const allItems = await api.listItems();
+  const query = (params.get('q') || '').trim().toLocaleLowerCase('pt');
+  const categoryFilter = params.get('c') || '';
+  const kindFilter = params.get('k') || '';
+  const maxPrice = Number(params.get('max') || 0);
+  const order = params.get('o') || '';
+  let results = allItems.filter(item => {
+    const itemTitle = String(item.title || item.t || '').toLocaleLowerCase('pt');
+    const description = String(item.description || item.desc || '').toLocaleLowerCase('pt');
+    const itemCategory = String(item.category_id ?? item.category ?? item.c ?? '');
+    const itemKind = item.kind || (item.k === 'servico' ? 'service' : 'product');
+    const itemPrice = Number(item.price ?? item.p);
+    return (!query || itemTitle.includes(query) || description.includes(query))
+      && (!categoryFilter || itemCategory === categoryFilter)
+      && (!kindFilter || itemKind === kindFilter)
+      && (!maxPrice || (Number.isFinite(itemPrice) && itemPrice <= maxPrice));
+  });
+  results.sort((a, b) => {
+    const featured = Number(Boolean(b.featured || b.is_featured)) - Number(Boolean(a.featured || a.is_featured));
+    if (featured) return featured;
+    if (order === 'asc') return Number(a.price ?? a.p ?? Infinity) - Number(b.price ?? b.p ?? Infinity);
+    if (order === 'desc') return Number(b.price ?? b.p ?? 0) - Number(a.price ?? a.p ?? 0);
+    return 0;
+  });
+  return `<section class="page-heading"><span class="eyebrow">Produtos e serviços digitais</span><h1>${title}</h1>
+    <p>Descobre ofertas publicadas pela comunidade. A pesquisa é aberta; para conversar, será necessária uma conta.</p></section>
+    <form class="filter-panel" data-form="filter" role="search">
+      <div class="field filter-search"><label for="q">O que procuras?</label><input id="q" name="q" value="${escapeHTML(query)}" placeholder="Ex.: logótipo, e-book, website"></div>
+      <div class="field"><label for="c">Categoria</label><select id="c" name="c"><option value="">Todas</option>${CATEGORIES.map((name, index) => `<option value="${index}" ${categoryFilter === String(index) ? 'selected' : ''}>${escapeHTML(name)}</option>`).join('')}</select></div>
+      <div class="field"><label for="k">Tipo</label><select id="k" name="k"><option value="">Tudo</option><option value="product" ${kindFilter === 'product' ? 'selected' : ''}>Produtos</option><option value="service" ${kindFilter === 'service' ? 'selected' : ''}>Serviços</option></select></div>
+      <div class="field"><label for="max">Preço máximo</label><input id="max" name="max" type="number" min="0" inputmode="numeric" value="${maxPrice || ''}" placeholder="Kz"></div>
+      <div class="field"><label for="o">Ordenar por</label><select id="o" name="o"><option value="">Recomendados</option><option value="asc" ${order === 'asc' ? 'selected' : ''}>Menor preço</option><option value="desc" ${order === 'desc' ? 'selected' : ''}>Maior preço</option></select></div>
+      <button class="btn btn-primary filter-submit">Aplicar filtros</button>
+    </form>
+    <div class="catalog-toolbar"><strong>${results.length} ${results.length === 1 ? 'anúncio' : 'anúncios'}</strong><a href="#/catalogo">Limpar filtros</a></div>
+    ${results.length ? `<div class="listing-grid">${results.map(listingCard).join('')}</div>` : emptyState(
+      query || categoryFilter || kindFilter || maxPrice ? 'Não encontrámos anúncios com esses filtros' : 'O catálogo está a ser preparado',
+      query || categoryFilter || kindFilter || maxPrice ? 'Experimenta outras palavras ou remove algum filtro.' : 'Assim que houver produtos e serviços publicados, vais encontrá-los aqui. Podes voltar mais tarde ou explorar as categorias.',
+      `<div class="button-row"><a class="btn btn-primary" href="#/categorias">Explorar categorias</a><a class="btn btn-secondary" href="#/publicar">Quero anunciar</a></div>`
+    )}`;
+}
+
+function productDetails(item, kind) {
+  const isProduct = kind === 'produto';
+  const title = item.title || item.t || 'Anúncio';
+  const image = item.image_url || item.image || item.photo || '';
+  const categoryIndex = Number(item.category_id ?? item.category ?? item.c);
+  const seller = item.seller_name || item.seller?.name || 'Vendedor PALANCÃO';
+  const sellerLink = item.seller_id ? `#/perfil-vendedor/${encodeURIComponent(item.seller_id)}` : '#/profissionais';
+  const directContact = item.whatsapp || item.seller_whatsapp;
+  const whatsapp = directContact ? `https://wa.me/${String(directContact).replace(/\D/g, '')}` : '';
+  const rating = Number(item.rating || 0);
+  return `<a class="back-link" href="#/catalogo">← Voltar ao catálogo</a>
+    <div class="product-detail"><div class="detail-media">${image ? `<img src="${escapeHTML(image)}" alt="${escapeHTML(title)}">` : `<span class="image-placeholder">${icon(isProduct ? 'portfolio' : 'agente')}</span>`}</div>
+      <div class="detail-copy"><span class="eyebrow">${isProduct ? 'Produto digital' : 'Serviço digital'} · ${escapeHTML(CATEGORIES[categoryIndex] || item.category_name || 'Categoria')}</span>
+        <h1>${escapeHTML(title)}</h1><a class="seller-link" href="${sellerLink}"><span class="avatar">${escapeHTML(seller.slice(0, 1).toUpperCase())}</span><span><strong>${escapeHTML(seller)}</strong><small>${item.verified ? 'Vendedor verificado' : 'Perfil do vendedor'}</small></span>${item.verified ? '<span class="verified-label">Verificado</span>' : ''}</a>
+        ${rating > 0 ? `<p class="rating detail-rating">★ ${rating.toFixed(1)} ${item.rating_count ? `· ${Number(item.rating_count)} avaliações` : ''}</p>` : '<p class="muted">Ainda sem avaliações.</p>'}
+        <strong class="detail-price">${money(item.price ?? item.p)}</strong><p class="detail-description">${escapeHTML(item.description || item.desc || 'Contacta o vendedor para esclarecer detalhes e confirmar o que está incluído.')}</p>
+        <div class="button-row detail-actions">${whatsapp ? `<a class="btn btn-primary" href="${whatsapp}" target="_blank" rel="noopener">${icon('mensagens')} Falar no WhatsApp</a>` : `<a class="btn btn-primary" href="#/mensagens">${icon('mensagens')} Conversar na plataforma</a>`}<button class="btn btn-secondary" data-action="share">Partilhar</button></div>
+        ${isProduct ? `<section class="protection-card"><div class="protection-heading"><span class="protection-icon">${icon('agente')}</span><div><span class="eyebrow">Opcional para produtos</span><h2>Comprar com agente</h2></div></div>
+          <p>Se não conheceres o vendedor, podes pedir a ajuda de um agente verificado. O agente recebe o pagamento, aguarda a tua confirmação de que recebeste o ficheiro e depois transfere o valor ao vendedor.</p>
+          <ol class="protection-steps"><li><span>1</span>Comprador e vendedor confirmam produto e preço.</li><li><span>2</span>O comprador transfere para o agente atribuído.</li><li><span>3</span>O vendedor envia o ficheiro para verificação.</li><li><span>4</span>Após confirmação, o agente paga ao vendedor.</li></ol>
+          <p class="fee-note"><strong>Comissão do agente: 5% do valor da compra.</strong> O pagamento é combinado directamente entre as pessoas; não é processado pelo PALANCÃO.</p>
+          <button class="btn btn-secondary full-width" data-action="agent">${icon('agente')} Pedir apoio de um agente</button>
+        </section>` : `<section class="service-note"><strong>Como funciona este serviço</strong><p>Combina directamente o âmbito, o prazo e o preço com o profissional. O pagamento não é retido pelo PALANCÃO. Depois de concluído, poderás avaliar a experiência quando essa função estiver activa.</p></section>`}
+        <div class="detail-foot-actions"><button class="text-button" data-action="favorite" data-id="${escapeHTML(item.id)}">${icon('favoritos')} Guardar favorito</button><a class="text-button" href="#/denunciar/${encodeURIComponent(item.id)}">Denunciar anúncio</a></div>
+      </div></div>`;
+}
+
+function authPage(kind) {
+  const isSignup = kind === 'signup';
+  const isRecover = kind === 'recover';
+  const title = isSignup ? 'Cria a tua conta' : isRecover ? 'Recuperar acesso' : 'Bem-vindo de volta';
+  const subtitle = isSignup ? 'Encontra produtos digitais, fala com vendedores e publica as tuas ofertas.' : isRecover ? 'Introduz o e-mail associado à conta.' : 'Entra para conversar, guardar favoritos ou gerir os teus anúncios.';
+  return page(`<div class="auth-layout"><aside class="auth-aside"><a class="auth-logo" href="#/"><img src="assets/img/logo.png" alt="PALANCÃO"></a>
+      <span class="eyebrow">O mercado digital angolano</span><h2>As tuas ideias<br><span class="accent-text">merecem chegar longe.</span></h2><p>Descobre produtos digitais e encontra profissionais para o teu próximo projecto.</p>
+      <div class="auth-art"><img src="assets/img/hero.png" alt="Comunidade PALANCÃO"></div>
+      <div class="auth-points"><span>${icon('categorias')} Descoberta simples</span><span>${icon('agente')} Agente opcional para produtos</span></div>
+    </aside><section class="auth-card"><span class="eyebrow">Conta PALANCÃO</span><h1>${title}</h1><p class="auth-subtitle">${subtitle}</p>
+      ${notice('Versão de demonstração', 'A autenticação ainda não está ligada. Não uses uma palavra-passe real: nada será enviado nem guardado.')}
+      <form data-form="${isSignup ? 'signup' : isRecover ? 'recover' : 'login'}" novalidate>
+        ${isSignup ? field('Nome completo', 'name', 'autocomplete=name') : ''}
+        ${field('E-mail', 'email', 'type=email autocomplete=email')}
+        ${isRecover ? '' : `<div class="field"><label class="required" for="password">Palavra-passe</label><div class="password-field"><input id="password" name="password" type="password" minlength="8" autocomplete="${isSignup ? 'new-password' : 'current-password'}" required placeholder="${isSignup ? 'Pelo menos 8 caracteres' : 'A tua palavra-passe'}"><button type="button" class="password-toggle" data-action="toggle-password" aria-label="Mostrar palavra-passe">Mostrar</button></div>${isSignup ? '<small class="field-hint">Usa pelo menos 8 caracteres.</small>' : ''}</div>`}
+        ${isSignup ? '<label class="consent-row"><input type="checkbox" name="terms" required><span>Li e aceito os <a href="#/termos">termos e a política de privacidade</a>.</span></label>' : ''}
+        <button class="btn btn-primary full-width" type="submit">${isSignup ? 'Criar conta' : isRecover ? 'Enviar instruções' : 'Entrar'}</button>
+        <p class="form-feedback" data-feedback="${isSignup ? 'signup' : isRecover ? 'recover' : 'login'}" aria-live="polite"></p>
+      </form>
+      <div class="auth-links">${isRecover ? '<a href="#/entrar">Voltar ao início de sessão</a>' : isSignup ? '<span>Já tens conta?</span> <a href="#/entrar">Entrar</a>' : '<a href="#/recuperar">Esqueci-me da palavra-passe</a><span>·</span><a href="#/criar-conta">Criar conta</a>'}</div>
+      <div class="agent-login-link"><span>És agente verificado?</span><a href="#/entrar-agente">Aceder à área de agente →</a></div>
+    </section></div>`);
+}
+
+function agentLoginPage() {
+  return page(`<section class="agent-login-card"><a class="back-link" href="#/entrar">← Voltar ao acesso de utilizador</a><span class="eyebrow">Área reservada</span><h1>Acesso de agente</h1><p class="auth-subtitle">Usa o ID e a palavra-passe inicial fornecidos pela administração PALANCÃO.</p>
+    ${notice('Acesso ainda não ligado', 'A administração poderá criar credenciais após a integração Supabase. Não introduzas credenciais reais nesta demonstração.')}
+    <form data-form="agent-login" novalidate>${field('ID do agente', 'agent-id', 'inputmode=numeric autocomplete=username')}${field('Palavra-passe', 'agent-password', 'type=password autocomplete=current-password')}<button class="btn btn-primary full-width" type="submit">Entrar na área de agente</button><p class="form-feedback" data-feedback="agent-login" aria-live="polite"></p></form>
+    <p class="agent-help">Ainda não és agente? <a href="#/quero-ser-agente">Ver como se candidatar</a></p></section>`);
+}
+
+function homePage() {
+  return `<div class="wrap home-wrap"><section class="hero-panel"><div class="hero-copy"><span class="eyebrow">O mercado digital angolano</span><h1>Tu queres,<br><span class="accent-text">nós temos.</span></h1>
+      <p>Encontra produtos digitais e profissionais para dar vida às tuas ideias. Ou anuncia o que sabes fazer.</p>
+      <form class="hero-search" data-form="search" role="search"><label class="visually-hidden" for="home-search">Pesquisar no catálogo</label><input id="home-search" name="q" placeholder="O que procuras hoje?" autocomplete="off"><button class="btn btn-primary" aria-label="Pesquisar">${icon('pesquisa')}</button></form>
+      <div class="button-row hero-actions"><a class="btn btn-primary" href="#/catalogo">${icon('portfolio')} Eu quero · Explorar produtos</a><a class="btn btn-secondary" href="#/publicar">+ Anunciar oferta</a></div>
+      <div class="hero-trust"><span>${icon('categorias')} Produtos e serviços digitais</span><span>${icon('agente')} Agente opcional nas compras de produtos</span></div>
+    </div><div class="hero-art"><img src="assets/img/hero.png" alt="Duas pessoas a descobrir e anunciar no PALANCÃO"></div>
+  </section>
+  <section class="section-block"><div class="section-heading"><div><span class="eyebrow">Começa por aqui</span><h2>Explora por categoria</h2></div><a class="inline-link" href="#/categorias">Ver todas <span>→</span></a></div><div class="category-strip">${CATEGORIES.map(categoryChip).join('')}</div></section>
+  <section class="section-block"><div class="section-heading"><div><span class="eyebrow">Novas oportunidades</span><h2>Recém-publicados</h2></div><a class="inline-link" href="#/catalogo">Ver catálogo <span>→</span></a></div>
+    ${ITEMS.length ? `<div class="listing-grid">${ITEMS.slice(0, 6).map(listingCard).join('')}</div>` : emptyState('Estamos a preparar o catálogo', 'As ofertas vão aparecer aqui à medida que os utilizadores publicarem produtos e serviços.', '<a class="btn btn-secondary" href="#/catalogo">Explorar o catálogo</a>')}
+  </section>
+  <section class="section-block how-section"><div class="section-heading"><div><span class="eyebrow">Claro e simples</span><h2>Compra com mais confiança</h2></div></div><div class="how-grid">
+    <article class="how-card"><span class="step-number">01</span><h3>Encontra uma oferta</h3><p>Pesquisa produtos digitais ou serviços e consulta os detalhes do vendedor.</p></article>
+    <article class="how-card"><span class="step-number">02</span><h3>Fala directamente</h3><p>Combina o que está incluído, o prazo e o preço pela plataforma ou WhatsApp.</p></article>
+    <article class="how-card how-card-highlight"><span class="step-number">03</span><h3>Escolhe apoio opcional</h3><p>Para produtos digitais, podes solicitar um agente verificado. A comissão do agente é 5%.</p></article>
+  </div></section>
+  <section class="seller-cta"><div><span class="eyebrow">És criador ou profissional?</span><h2>Mostra o que sabes fazer.</h2><p>Cria o teu espaço e apresenta os teus produtos e serviços digitais.</p></div><a class="btn btn-primary" href="#/publicar">Começar a anunciar <span>→</span></a></section></div>`;
+}
+
+function publishChoice() {
+  return requireAccount(page(`<section class="page-heading"><span class="eyebrow">Vende no PALANCÃO</span><h1>O que queres anunciar?</h1><p>Publica um produto digital ou apresenta um serviço. A publicação será guardada quando a conta estiver activa.</p></section>
+    ${notice('Publicação em preparação', 'Podes explorar o formulário, mas esta versão ainda não guarda anúncios. A ligação ao Supabase vem na próxima etapa.')}
+    <div class="publish-choice-grid"><a class="choice-card" href="#/publicar-produto"><span class="choice-icon">${icon('portfolio')}</span><span class="eyebrow">Oferta digital</span><h2>Produto digital</h2><p>E-books, templates, cursos, software e outros ficheiros digitais.</p><span class="choice-link">Anunciar um produto →</span></a>
+      <a class="choice-card" href="#/publicar-servico"><span class="choice-icon">${icon('agente')}</span><span class="eyebrow">O teu trabalho</span><h2>Serviço digital</h2><p>Design, desenvolvimento, marketing, consultoria e outras competências.</p><span class="choice-link">Anunciar um serviço →</span></a></div>`));
+}
+
+function publishForm(kind) {
+  const isProduct = kind === 'produto';
+  return requireAccount(page(`<a class="back-link" href="#/publicar">← Voltar à escolha</a><div class="page-heading"><span class="eyebrow">${isProduct ? 'Produto digital' : 'Serviço profissional'} · 1 de 1</span><h1>${isProduct ? 'Apresenta o teu produto' : 'Apresenta o teu serviço'}</h1><p>Uma descrição clara e uma boa imagem ajudam as pessoas a perceber o valor da tua oferta.</p></div>
+    ${notice('Pré-visualização de publicação', 'O formulário ainda não grava anúncios. Não introduzas dados de pagamento nesta etapa.')}
+    <form class="form-card" data-form="listing" novalidate>${imageUpload()}${field(isProduct ? 'Nome do produto' : 'Nome do serviço', 'title', 'maxlength=90 placeholder="Ex.: Guia de fotografia para iniciantes"')}${categorySelect()}${area('Descrição', 'description', 'Explica o que está incluído, para quem é e como será entregue.')}
+      <div class="form-row">${field(isProduct ? 'Preço do produto (Kz)' : 'Preço fixo (Kz)', 'price', 'type=number min=1 inputmode=numeric placeholder="Ex.: 15000"', false, isProduct ? 'Combina o preço antes de iniciar a compra.' : 'Se o preço variar, deixa em branco e indica “sob orçamento”.')}</div>
+      ${isProduct ? `<fieldset class="payment-fieldset"><legend>Informação de pagamento</legend><p>Os pagamentos são combinados directamente entre comprador e vendedor. A plataforma não os processa.</p><div class="check-row"><label><input type="checkbox" name="pay" value="paypay"> PayPay AO</label><label><input type="checkbox" name="pay" value="mcx"> Multicaixa Express</label></div>${notice('Privacidade', 'Não recolhemos nem guardamos dados de recebimento nesta versão.')}</fieldset>` : `${field('WhatsApp de contacto (opcional)', 'whatsapp', 'type=tel placeholder="+244 …" autocomplete=tel', false, 'Será apresentado no anúncio se optares por contacto directo.')}`}
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Pré-visualizar anúncio</button><a class="btn btn-secondary" href="#/publicar">Guardar para depois</a></div><p class="form-feedback" data-feedback="listing" aria-live="polite"></p></form>`));
+}
+
+function sellerPortfolio() {
+  return requireAccount(page(`<section class="professional-header"><div class="avatar avatar-large">${escapeHTML((currentUser()?.name || currentUser()?.email || 'P').slice(0, 1).toUpperCase())}</div><div><span class="eyebrow">Espaço profissional</span><h1>O meu portefólio</h1><p>Gere os teus anúncios e apresenta o teu trabalho.</p></div><a class="btn btn-primary" href="#/publicar">+ Novo anúncio</a></section>
+    <div class="portfolio-tabs"><a class="active" href="#/portfolio">Os meus anúncios</a><a href="#/perfil">Perfil público</a><a href="#/favoritos">Guardados</a></div>
+    ${notice('Gestão de anúncios em preparação', 'Editar, pausar e remover anúncios ficará disponível quando os dados estiverem ligados ao Supabase.')}
+    ${emptyState('Ainda não tens anúncios', 'Quando publicares uma oferta, poderás acompanhar aqui o seu estado e geri-la.', '<a class="btn btn-primary" href="#/publicar">Criar o primeiro anúncio</a>')}`));
+}
+
+function agentApplication() {
+  return page(`<section class="agent-page-hero"><span class="eyebrow">Agentes PALANCÃO</span><h1>Ajuda a construir confiança nas compras.</h1><p>Os agentes entram apenas quando comprador e vendedor pedem apoio numa compra de produto digital.</p></section>
+    <div class="agent-info-grid"><article class="how-card"><span class="step-number">01</span><h3>Candidata-te</h3><p>Envia o teu interesse à equipa PALANCÃO para análise.</p></article><article class="how-card"><span class="step-number">02</span><h3>Aguarda aprovação</h3><p>A administração verifica a candidatura antes de criar o acesso.</p></article><article class="how-card"><span class="step-number">03</span><h3>Recebe o teu acesso</h3><p>Se aprovado, recebes um ID de agente e uma palavra-passe temporária.</p></article><article class="how-card"><span class="step-number">04</span><h3>Completa o perfil</h3><p>Indica nome, fotografia e as áreas onde podes prestar apoio.</p></article></div>
+    <section class="agent-commission"><div class="choice-icon">${icon('agente')}</div><div><h2>Como funciona a intermediação</h2><p>O agente recebe o pagamento combinado, aguarda a confirmação do comprador sobre o produto digital e, depois, transfere o valor ao vendedor. A comissão do agente é 5% do valor da compra. O PALANCÃO não processa pagamentos nesta versão.</p></div></section>
+    <div class="button-row agent-actions"><a class="btn btn-primary" href="${WA}?text=${encodeURIComponent('Olá, quero candidatar-me para ser agente PALANCÃO. Podem explicar-me os próximos passos?')}" target="_blank" rel="noopener">Falar com a equipa no WhatsApp</a><a class="btn btn-secondary" href="#/entrar-agente">Já tenho ID de agente</a></div>`);
+}
+
+function agentArea() {
+  if (!currentUser() || currentUser().role !== 'agent') return page(`<section class="access-card"><span class="eyebrow">Área reservada</span><h1>Acesso de agente</h1><p>Esta área destina-se a agentes aprovados pela administração.</p><div class="button-row"><a class="btn btn-primary" href="#/entrar-agente">Entrar com ID de agente</a><a class="btn btn-secondary" href="#/quero-ser-agente">Candidatar-me</a></div>${notice('Acesso protegido', 'A validação de ID e palavra-passe será feita pelo backend; esta demonstração não concede acesso.')}</section>`);
+  return page(`<section class="professional-header"><div><span class="eyebrow">Agente verificado</span><h1>Olá, ${escapeHTML(currentUser().name || 'agente')}.</h1><p>Actualiza o teu perfil e acompanha os pedidos de assistência atribuídos.</p></div><a class="btn btn-secondary" href="#/agente-perfil">Completar perfil</a></section>
+    <div class="agent-dashboard-grid"><article class="dashboard-card"><span class="eyebrow">Pedidos de assistência</span><strong>—</strong><p>Os pedidos atribuídos aparecerão aqui.</p><span class="status-chip">A ligar ao backend</span></article><article class="dashboard-card"><span class="eyebrow">Perfil público</span><h3>${escapeHTML(currentUser().name || 'Perfil por completar')}</h3><p>Nome, fotografia e áreas de actuação.</p><a class="inline-link" href="#/agente-perfil">Editar perfil →</a></article></div>
+    ${emptyState('Ainda não tens pedidos atribuídos', 'Quando um comprador ou vendedor solicitar um agente, o pedido aparecerá nesta área.')}`);
+}
+
+function agentProfile() {
+  return requireAccount(page(`<a class="back-link" href="#/agente">← Voltar à área de agente</a><section class="page-heading"><span class="eyebrow">Perfil do agente</span><h1>Completa a tua apresentação</h1><p>Indica aos utilizadores quem és e em que tipos de compra podes ajudar.</p></section>${notice('Perfil em preparação', 'O perfil e a fotografia serão guardados de forma segura após integrar o Supabase.')}
+    <form class="form-card" data-form="agent-profile" novalidate>${field('Nome de apresentação', 'agent-name', 'autocomplete=name')}${area('Breve apresentação', 'agent-bio', 'Fala da tua experiência e da forma como ajudas a comunidade.')}
+      <div class="field"><label for="agent-areas">Áreas de actuação</label><select id="agent-areas" name="agent-areas" multiple size="5">${CATEGORIES.map((name, index) => `<option value="${index}">${escapeHTML(name)}</option>`).join('')}</select><small class="field-hint">Escolhe as categorias de produtos em que podes prestar apoio.</small></div>
+      ${imageUpload()}<button class="btn btn-primary" type="submit">Guardar perfil</button><p class="form-feedback" data-feedback="agent-profile" aria-live="polite"></p></form>`));
+}
+
+function adminPanel() {
+  const admin = currentUser()?.role === 'admin';
+  return page(`<section class="admin-heading"><div><span class="eyebrow">Gestão PALANCÃO</span><h1>Painel de administração</h1><p>Publicações, denúncias e acessos de agentes.</p></div><span class="status-chip">${admin ? 'Pré-visualização' : 'Acesso restrito'}</span></section>
+    ${notice('Painel visual — sem dados nem permissões activas', admin ? 'As acções administrativas só serão ligadas após autenticação e permissões seguras no Supabase.' : 'O painel final exigirá uma conta de administrador validada no servidor. Não existem acções activas nesta versão.')}
+    <nav class="admin-tabs" aria-label="Secções do painel"><button class="active" data-admin-tab="overview">Resumo</button><button data-admin-tab="listings">Publicações</button><button data-admin-tab="reports">Denúncias</button><button data-admin-tab="agents">Agentes</button></nav>
+    <section class="admin-pane active" data-admin-pane="overview"><div class="admin-kpis"><article class="dashboard-card"><span>Publicações por analisar</span><strong>—</strong><small>Os dados surgem após ligar o backend.</small></article><article class="dashboard-card"><span>Denúncias abertas</span><strong>—</strong><small>Sem contagens simuladas.</small></article><article class="dashboard-card"><span>Agentes</span><strong>—</strong><small>Contas verificadas pela administração.</small></article></div><div class="admin-two"><section class="dashboard-card"><h2>Atalhos</h2><div class="admin-actions"><button class="btn btn-secondary" data-admin-tab="listings">Rever publicações</button><button class="btn btn-secondary" data-admin-tab="reports">Ver denúncias</button><button class="btn btn-secondary" data-admin-tab="agents">Adicionar agente</button></div></section><section class="dashboard-card"><h2>Segurança primeiro</h2><p>As permissões de administrador e as credenciais dos agentes têm de ser verificadas no servidor. Não guardar palavras-passe no browser.</p></section></div></section>
+    <section class="admin-pane" data-admin-pane="listings" hidden><div class="section-heading"><h2>Publicações</h2><span class="status-chip">Sem dados ligados</span></div>${emptyState('Ainda sem publicações para rever', 'As publicações dos utilizadores serão listadas aqui quando o Supabase estiver ligado.')}</section>
+    <section class="admin-pane" data-admin-pane="reports" hidden><div class="section-heading"><h2>Denúncias</h2><span class="status-chip">Sem dados ligados</span></div>${emptyState('Ainda sem denúncias', 'As denúncias submetidas pelos utilizadores serão organizadas nesta área.')}</section>
+    <section class="admin-pane" data-admin-pane="agents" hidden><div class="section-heading"><h2>Agentes verificados</h2><span class="status-chip">Sem dados ligados</span></div><div class="admin-two"><form class="form-card" data-form="admin-agent" novalidate><h3>Criar acesso de agente</h3><p class="muted">A administração deverá criar o ID e uma palavra-passe temporária. O sistema não deve expor nem reutilizar palavras-passe.</p>${field('Nome para convite', 'invite-name')}${field('E-mail do agente', 'invite-email', 'type=email')}<button class="btn btn-primary" type="submit">Preparar convite</button><p class="form-feedback" data-feedback="admin-agent" aria-live="polite"></p></form>${emptyState('A lista de agentes aparecerá aqui', 'Após a aprovação, o agente completa o perfil com nome, fotografia e áreas de actuação.')}</div></section>`);
+}
+
+function vendorProfile(id) {
+  const item = ITEMS.find(entry => String(entry.seller_id) === String(id));
+  if (!item) return page(emptyState('Perfil ainda indisponível', 'Os perfis públicos serão apresentados quando houver anúncios reais no catálogo.', '<a class="btn btn-secondary" href="#/catalogo">Voltar ao catálogo</a>'));
+  const sellerItems = ITEMS.filter(entry => String(entry.seller_id) === String(id));
+  const sellerName = item.seller_name || item.seller?.name || 'Vendedor PALANCÃO';
+  return page(`<a class="back-link" href="#/catalogo">← Voltar ao catálogo</a><section class="professional-header"><div class="avatar avatar-large">${escapeHTML(sellerName.slice(0, 1))}</div><div><span class="eyebrow">Perfil do vendedor</span><h1>${escapeHTML(sellerName)} ${item.verified ? '<span class="verified-label">Verificado</span>' : ''}</h1><p>${escapeHTML(item.seller_bio || 'Bem-vindo ao meu espaço PALANCÃO.')}</p></div></section><div class="section-heading"><h2>Ofertas deste vendedor</h2><span>${sellerItems.length} anúncios</span></div><div class="listing-grid">${sellerItems.map(listingCard).join('')}</div>`);
+}
+
+function categoriesPage() {
+  return page(`<section class="page-heading"><span class="eyebrow">Descobrir</span><h1>Explora as categorias</h1><p>Escolhe uma área para ver produtos e serviços digitais.</p></section><div class="category-grid">${CATEGORIES.map(categoryChip).join('')}</div>`);
+}
+
+function simpleContactPage() {
+  return page(`<section class="contact-card"><span class="eyebrow">Estamos aqui para ajudar</span><h1>Fala com a equipa PALANCÃO</h1><p>Para dúvidas gerais, candidaturas de agente ou apoio à comunidade, escolhe um canal de contacto.</p><div class="contact-options"><a class="contact-option" href="${WA}" target="_blank" rel="noopener">${icon('mensagens')}<span><strong>WhatsApp</strong><small>Enviar mensagem à equipa</small></span>→</a><a class="contact-option" href="mailto:${MAIL}">${icon('perfil')}<span><strong>E-mail</strong><small>${MAIL}</small></span>→</a></div></section>`);
+}
+
+const ROUTES = {
+  '/': async () => homePage(),
+  '/catalogo': async (_, params) => page(await catalogPage(params)),
+  '/nos-temos': async (_, params) => page(await catalogPage(params)),
+  '/eu-quero': async (_, params) => page(await catalogPage(params)),
+  '/pedidos': async (_, params) => page(await catalogPage(params)),
+  '/pesquisa': async (_, params) => page(await catalogPage(params, `Resultados da pesquisa${params.get('q') ? ` para “${escapeHTML(params.get('q'))}”` : ''}`)),
+  '/servicos': async (_, params) => { params.set('k', 'service'); return page(await catalogPage(params, 'Serviços digitais')); },
+  '/categorias': async () => categoriesPage(),
+  '/produto': async id => { const item = ITEMS.find(entry => String(entry.id) === String(id)); return item ? page(productDetails(item, 'produto')) : page(emptyState('Anúncio não encontrado', 'Pode ter sido removido ou ainda não estar disponível.', '<a class="btn btn-secondary" href="#/catalogo">Voltar ao catálogo</a>')); },
+  '/servico': async id => { const item = ITEMS.find(entry => String(entry.id) === String(id)); return item ? page(productDetails(item, 'servico')) : page(emptyState('Serviço não encontrado', 'Pode ter sido removido ou ainda não estar disponível.', '<a class="btn btn-secondary" href="#/servicos">Ver serviços</a>')); },
+  '/vendedor': async (_, params) => params.has('id') ? vendorProfile(params.get('id')) : requireAccount(page(`<section class="page-heading"><span class="eyebrow">Vender no PALANCÃO</span><h1>Cria o teu perfil profissional</h1><p>Apresenta-te antes de publicar as tuas ofertas.</p></section>${notice('Perfil em preparação', 'O perfil não será guardado até a conta e a base de dados estarem ligadas.')}
+    <form class="form-card" data-form="seller" novalidate>${field('Nome de apresentação', 'seller-name', 'autocomplete=name')}${area('Sobre ti', 'seller-bio', 'Conta aos clientes o que fazes e como trabalhas.')}
+      <div class="field"><label for="seller-categories">Áreas de actuação</label><select id="seller-categories" name="seller-categories" multiple size="5">${CATEGORIES.map((name, index) => `<option value="${index}">${escapeHTML(name)}</option>`).join('')}</select><small class="field-hint">Podes seleccionar mais do que uma categoria.</small></div>
+      <button class="btn btn-primary" type="submit">Pré-visualizar perfil</button><p class="form-feedback" data-feedback="seller" aria-live="polite"></p></form>`)),
+  '/publicar': async () => publishChoice(),
+  '/publicar-produto': async () => publishForm('produto'),
+  '/publicar-servico': async () => publishForm('servico'),
+  '/portfolio': async () => sellerPortfolio(),
+  '/entrar': async () => authPage('login'),
+  '/criar-conta': async () => authPage('signup'),
+  '/recuperar': async () => authPage('recover'),
+  '/entrar-agente': async () => agentLoginPage(),
+  '/agente': async () => agentArea(),
+  '/agente-perfil': async () => currentUser()?.role === 'agent' ? agentProfile() : page(`<section class="access-card"><h1>Área reservada a agentes</h1><p>Entra com o teu ID de agente para gerir o perfil.</p><a class="btn btn-primary" href="#/entrar-agente">Acesso de agente</a></section>`),
+  '/quero-ser-agente': async () => agentApplication(),
+  '/admin': async () => adminPanel(),
+  '/perfil-vendedor': async id => vendorProfile(id),
+  '/profissionais': async () => page(`<section class="page-heading"><span class="eyebrow">Talento local</span><h1>Conhece os profissionais</h1><p>Os perfis públicos serão listados aqui quando os vendedores criarem as suas contas.</p></section>${emptyState('Ainda não há perfis para mostrar', 'O catálogo de profissionais está a ser preparado.', '<a class="btn btn-secondary" href="#/publicar">Quero oferecer um serviço</a>')}`),
+  '/mensagens': async () => requireAccount(page(`<section class="page-heading"><span class="eyebrow">Conversas</span><h1>As tuas mensagens</h1><p>As conversas ficarão associadas ao anúncio ou produto que as originou.</p></section>${notice('Mensagens em preparação', 'O chat privado será activado com o Supabase. Até lá, podes usar o WhatsApp apresentado no anúncio.')}${emptyState('Ainda não tens conversas', 'Quando iniciares uma conversa com um vendedor, ela aparecerá aqui.', '<a class="btn btn-secondary" href="#/catalogo">Explorar catálogo</a>')}`)),
+  '/notificacoes': async () => requireAccount(page(`<section class="page-heading"><span class="eyebrow">Actualizações</span><h1>Notificações</h1></section>${emptyState('Estás em dia', 'As notificações de mensagens, anúncios e pedidos de agente aparecerão aqui depois da ligação ao backend.')}`)),
+  '/favoritos': async () => requireAccount((() => {
+    const ids = ls('pl_fav', []);
+    const items = ITEMS.filter(item => ids.includes(String(item.id)));
+    return page(`<section class="page-heading"><span class="eyebrow">Guardados</span><h1>Os teus favoritos</h1><p>Anúncios que guardaste para consultar mais tarde.</p></section>${items.length ? `<div class="listing-grid">${items.map(listingCard).join('')}</div>` : emptyState('Ainda não guardaste anúncios', 'Usa o ícone de favorito num anúncio para o encontrar facilmente mais tarde.', '<a class="btn btn-secondary" href="#/catalogo">Explorar catálogo</a>')}`);
+  })()),
+  '/perfil': async () => requireAccount(page(`<section class="page-heading"><span class="eyebrow">A tua conta</span><h1>Perfil</h1></section>${notice('Conta em preparação', 'Os dados do perfil serão carregados de forma segura depois de ligar a autenticação.')}
+    <div class="profile-menu"><a href="#/portfolio">${icon('portfolio')}<span><strong>Portefólio</strong><small>Gere os teus anúncios</small></span>→</a><a href="#/publicar">${icon('mais')}<span><strong>Anunciar</strong><small>Publicar produto ou serviço</small></span>→</a><a href="#/favoritos">${icon('favoritos')}<span><strong>Favoritos</strong><small>Ofertas guardadas</small></span>→</a><a href="#/mensagens">${icon('mensagens')}<span><strong>Mensagens</strong><small>Conversas com vendedores</small></span>→</a><a href="#/contacto">${icon('agente')}<span><strong>Ajuda e suporte</strong><small>Contacta a equipa</small></span>→</a></div>`)),
+  '/definicoes': async () => page(`<section class="form-card"><span class="eyebrow">Preferências</span><h1>Definições</h1><p>Escolhe o tema que preferes para navegar.</p><button class="btn btn-secondary full-width" data-action="theme">Alternar tema claro/escuro</button></section>`),
+  '/contacto': async () => simpleContactPage(),
+  '/denunciar': async id => requireAccount(page(`<a class="back-link" href="#/catalogo">← Voltar ao catálogo</a><section class="page-heading"><span class="eyebrow">Segurança da comunidade</span><h1>Denunciar anúncio</h1><p>Indica o que aconteceu. A equipa irá rever o caso quando a área de moderação estiver activa.</p></section>${notice('Denúncias em preparação', 'Não serão enviados nem guardados dados nesta versão.')}
+    <form class="form-card" data-form="report" novalidate><input type="hidden" name="listing_id" value="${escapeHTML(id || '')}"><div class="field"><label class="required" for="reason">Motivo</label><select id="reason" name="reason" required><option value="">Escolher motivo</option>${['Fraude ou tentativa de burla', 'Produto diferente do anunciado', 'Serviço não cumprido', 'Abuso ou assédio', 'Conteúdo proibido', 'Violação de direitos', 'Má conduta de agente', 'Outro'].map(reason => `<option>${reason}</option>`).join('')}</select></div>${area('O que aconteceu?', 'details', 'Inclui apenas os detalhes necessários para analisar a denúncia.')}
+      <button class="btn btn-primary" type="submit">Pré-visualizar denúncia</button><p class="form-feedback" data-feedback="report" aria-live="polite"></p></form>`)),
+  '/termos': async () => page(`<section class="legal-card"><span class="eyebrow">PALANCÃO</span><h1>Termos e segurança</h1><div class="legal-callout">Versão de demonstração. Os termos finais e a política de privacidade devem ser revistos antes do lançamento.</div><h2>Produtos e serviços</h2><p>A plataforma destina-se a produtos e serviços digitais. O comprador deve confirmar com o vendedor o conteúdo, o preço, o prazo e a forma de entrega antes de avançar.</p><h2>Compra de produtos com agente</h2><p>A intermediação é opcional e aplica-se a produtos digitais. O comprador e o vendedor podem solicitar um agente verificado. O agente recebe o pagamento acordado, aguarda a confirmação de recepção e, depois, transfere o valor ao vendedor, retendo uma comissão de 5%. O PALANCÃO não processa nem guarda fundos nesta versão.</p><h2>Serviços</h2><p>Para serviços, comprador e profissional combinam directamente o âmbito, o prazo e o pagamento. A avaliação após a conclusão será disponibilizada quando o fluxo de serviços estiver activo.</p><h2>Segurança</h2><p>Não partilhes palavras-passe, códigos de verificação ou dados bancários em espaços públicos. Confirma a identidade do agente atribuído antes de qualquer transferência.</p></section>`),
+  '404': async () => page(emptyState('Página não encontrada', 'A ligação pode estar desactualizada.', '<a class="btn btn-primary" href="#/">Voltar ao início</a>'))
+};
+
+function renderShell() {
+  $('#shell').innerHTML = `<header class="site-header"><a class="brand" href="#/" aria-label="PALANCÃO — início"><img src="assets/img/logo.png" alt="PALANCÃO"></a>
+    <nav class="desktop-nav" aria-label="Navegação principal"><a href="#/catalogo" data-nav="catalogo">Catálogo</a><a href="#/servicos" data-nav="servicos">Serviços</a><a href="#/profissionais" data-nav="profissionais">Profissionais</a><a href="#/quero-ser-agente" data-nav="quero-ser-agente">Agentes</a></nav>
+    <div class="header-actions"><a class="header-login" href="#/${currentUser() ? 'perfil' : 'entrar'}">${currentUser() ? 'A minha conta' : 'Entrar'}</a><a class="btn btn-primary header-sell" href="#/publicar">Anunciar oferta</a></div>
+  </header><nav id="mobile-tabs" aria-label="Navegação móvel"><a href="#/" data-nav="">${icon('inicio')}<span>Início</span></a><a href="#/catalogo" data-nav="catalogo">${icon('pesquisa')}<span>Explorar</span></a><a href="#/servicos" data-nav="servicos">${icon('agente')}<span>Serviços</span></a><a href="#/portfolio" data-nav="portfolio">${icon('portfolio')}<span>Portefólio</span></a><button type="button" data-action="more">${icon('mais')}<span>Mais</span></button></nav>`;
+  $('#app').insertAdjacentHTML('afterend', `<footer class="site-footer"><div class="footer-brand"><img src="assets/img/logo.png" alt="PALANCÃO"><p>Um mercado para produtos e serviços digitais em Angola.</p></div><div class="footer-links"><a href="#/catalogo">Catálogo</a><a href="#/quero-ser-agente">Agentes</a><a href="#/contacto">Ajuda</a><a href="#/termos">Termos e segurança</a><a href="${WA}" target="_blank" rel="noopener">WhatsApp</a></div><small>© PALANCÃO · A confiança começa com informação clara.</small></footer>`);
+}
+
+async function route() {
+  const raw = location.hash.slice(1) || '/';
+  const [pathPart, queryPart = ''] = raw.split('?');
+  const parts = pathPart.split('/').filter(Boolean);
+  const routeKey = `/${parts[0] || ''}`;
+  const handler = ROUTES[routeKey] || ROUTES['404'];
+  const params = new URLSearchParams(queryPart);
+  $('#app').innerHTML = '<div class="wrap"><div class="loading-line" aria-label="A carregar"></div></div>';
+  try {
+    $('#app').innerHTML = await handler(parts[1], params);
+  } catch (error) {
+    console.error(error);
+    $('#app').innerHTML = page(emptyState('Não foi possível carregar esta página', 'Tenta novamente. Se o problema continuar, contacta o suporte.'));
+  }
+  document.querySelectorAll('[data-nav]').forEach(link => {
+    const active = routeKey === '/nos-temos' || routeKey === '/eu-quero' || routeKey === '/pesquisa' ? 'catalogo' : parts[0] || '';
+    link.classList.toggle('active', link.dataset.nav === active);
+  });
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+async function optimiseImage(file) {
+  if (file.size > MAX_IMAGE_BYTES) throw new Error('A imagem deve ter no máximo 3 MB. Escolhe uma imagem mais leve.');
+  const bytes = new Uint8Array(await file.slice(0, 12).arrayBuffer());
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes.length >= 8 && [137, 80, 78, 71, 13, 10, 26, 10].every((value, index) => bytes[index] === value);
+  const webp = bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
+  if (!jpeg && !png && !webp) throw new Error('Formato inválido. Usa JPEG, PNG ou WebP.');
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Não foi possível optimizar a imagem.')), 'image/webp', 0.82));
+}
+
+function showFormFeedback(form, message, kind = 'info') {
+  const output = $(`[data-feedback="${form.dataset.form}"]`, form);
+  if (output) {
+    output.textContent = message;
+    output.dataset.kind = kind;
+  } else toast(message, kind);
+}
+
+function buildQuery(form) {
+  const query = new URLSearchParams(new FormData(form));
+  [...query.keys()].forEach(key => { if (!query.get(key)) query.delete(key); });
+  return query.toString();
+}
+
+document.addEventListener('change', async event => {
+  const input = event.target;
+  if (input.matches('input[type="file"][data-action="image"]') && input.files?.[0]) {
+    const preview = $('#image-preview');
+    const error = $('#image-error');
+    error.textContent = '';
+    try {
+      const compressed = await optimiseImage(input.files[0]);
+      const url = URL.createObjectURL(compressed);
+      preview.innerHTML = `<img src="${url}" alt="Pré-visualização da imagem"><span>${Math.round(input.files[0].size / 1024)} KB → ${Math.round(compressed.size / 1024)} KB optimizados</span>`;
+      input.form.imageBlob = compressed;
+    } catch (err) {
+      input.value = '';
+      preview.innerHTML = '';
+      error.textContent = err.message;
+    }
+  }
+});
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  const kind = form.dataset.form;
+  if (!kind) return;
+  event.preventDefault();
+  if (!form.checkValidity()) { form.reportValidity(); return; }
+  if (kind === 'search') {
+    const query = buildQuery(form);
+    location.hash = `#/catalogo${query ? `?${query}` : ''}`;
+    return;
+  }
+  if (kind === 'filter') {
+    const query = buildQuery(form);
+    location.hash = `#/catalogo${query ? `?${query}` : ''}`;
+    return;
+  }
+  if (kind === 'login' || kind === 'signup' || kind === 'recover' || kind === 'agent-login') {
+    const password = $('input[type="password"]', form);
+    if (password) password.value = '';
+    showFormFeedback(form, demoActionMessage);
+    return;
+  }
+  if (kind === 'listing' && !form.imageBlob) {
+    $('#image-error', form).textContent = 'Adiciona uma imagem para continuares a pré-visualização.';
+    return;
+  }
+  if (kind === 'listing' && !form.querySelector('input[name="pay"]:checked') && form.querySelector('input[name="pay"]')) {
+    showFormFeedback(form, 'Escolhe pelo menos um método de pagamento, se aplicável. Nenhum dado será guardado nesta demonstração.');
+    return;
+  }
+  const messages = {
+    seller: 'Pré-visualização não disponível enquanto o perfil não puder ser guardado. Os teus dados continuam no formulário.',
+    listing: 'O anúncio está preenchido, mas ainda não pode ser publicado nem guardado. Os teus dados continuam no formulário.',
+    'agent-profile': 'O perfil não foi enviado nem guardado. A área de agente será ligada após o backend.',
+    'admin-agent': 'O convite não foi criado. A criação de credenciais será activada apenas com permissões seguras no backend.',
+    report: 'A denúncia não foi enviada nem guardada nesta demonstração.'
+  };
+  showFormFeedback(form, messages[kind] || demoActionMessage);
+});
+
+document.addEventListener('click', async event => {
+  const action = event.target.closest('[data-action]');
+  const tab = event.target.closest('[data-admin-tab]');
+  if (tab) {
+    const name = tab.dataset.adminTab;
+    document.querySelectorAll('[data-admin-tab]').forEach(button => button.classList.toggle('active', button.dataset.adminTab === name));
+    document.querySelectorAll('[data-admin-pane]').forEach(pane => {
+      const active = pane.dataset.adminPane === name;
+      pane.hidden = !active;
+      pane.classList.toggle('active', active);
+    });
+    return;
+  }
+  if (!action) return;
+  const kind = action.dataset.action;
+  if (kind === 'theme') {
+    const light = document.documentElement.dataset.theme !== 'light';
+    document.documentElement.dataset.theme = light ? 'light' : '';
+    saveLocal('pl_theme', light);
+  }
+  if (kind === 'toggle-password') {
+    const input = $('#password');
+    const visible = input.type === 'password';
+    input.type = visible ? 'text' : 'password';
+    action.textContent = visible ? 'Ocultar' : 'Mostrar';
+    action.setAttribute('aria-label', visible ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe');
+  }
+  if (kind === 'favorite') {
+    if (!currentUser()) { location.hash = '#/entrar'; return; }
+    const favourites = ls('pl_fav', []);
+    const id = action.dataset.id;
+    saveLocal('pl_fav', favourites.includes(id) ? favourites.filter(value => value !== id) : [...favourites, id]);
+    toast(favourites.includes(id) ? 'Removido dos favoritos.' : 'Adicionado aos favoritos.');
+  }
+  if (kind === 'share') {
+    try {
+      if (navigator.share) await navigator.share({ url: location.href });
+      else { await navigator.clipboard.writeText(location.href); toast('Ligação copiada.'); }
+    } catch { /* O utilizador cancelou a partilha. */ }
+  }
+  if (kind === 'agent') {
+    const message = encodeURIComponent('Olá, encontrei um produto no PALANCÃO e gostaria de saber como solicitar o apoio de um agente verificado.');
+    openSheet(`<span class="eyebrow">Compra de produto</span><h2>Pedir apoio de um agente</h2><p>O apoio é opcional. O agente recebe o pagamento combinado, aguarda a confirmação do comprador e depois transfere ao vendedor. A comissão é 5% do valor.</p><p class="fee-note">O PALANCÃO não processa nem guarda o pagamento. Confirma a identidade do agente atribuído antes de transferir qualquer valor.</p>${notice('Pedidos automáticos em preparação', 'Até existir atribuição de agente dentro da plataforma, fala com a equipa PALANCÃO para confirmar disponibilidade.')}
+      <a class="btn btn-primary full-width" href="${WA}?text=${message}" target="_blank" rel="noopener">Consultar a equipa no WhatsApp</a>`);
+  }
+  if (kind === 'more') openSheet(`<span class="eyebrow">Navegação</span><h2>Mais no PALANCÃO</h2><div class="sheet-links"><a href="#/categorias">${icon('categorias')}Categorias</a><a href="#/profissionais">${icon('portfolio')}Profissionais</a><a href="#/favoritos">${icon('favoritos')}Favoritos</a><a href="#/mensagens">${icon('mensagens')}Mensagens</a><a href="#/quero-ser-agente">${icon('agente')}Quero ser agente</a><a href="#/contacto">${icon('mais')}Ajuda e suporte</a><a href="#/entrar">${icon('perfil')}Entrar / criar conta</a></div>`);
+  if (kind === 'close-sheet') $('.sheet-backdrop')?.remove();
+});
+
+function openSheet(content) {
+  $('.sheet-backdrop')?.remove();
+  const backdrop = document.createElement('div');
+  backdrop.className = 'sheet-backdrop';
+  backdrop.innerHTML = `<section class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Informação"><button class="sheet-close" data-action="close-sheet" aria-label="Fechar">×</button>${content}<button class="btn btn-secondary full-width" data-action="close-sheet">Fechar</button></section>`;
+  backdrop.addEventListener('click', event => { if (event.target === backdrop) backdrop.remove(); });
+  document.body.append(backdrop);
+}
+
+document.documentElement.dataset.theme = ls('pl_theme', false) ? 'light' : '';
+renderShell();
+window.addEventListener('hashchange', () => { $('.sheet-backdrop')?.remove(); route(); });
+route();
