@@ -400,7 +400,7 @@ const ROUTES = {
 
 function renderShell() {
   $('#shell').innerHTML = `<header class="site-header"><a class="brand" href="#/" aria-label="PALANCÃO — início"><img src="assets/img/logo.png" alt="PALANCÃO"></a>
-    <nav class="desktop-nav" aria-label="Navegação principal"><a href="#/catalogo" data-nav="catalogo">Catálogo</a><a href="#/servicos" data-nav="servicos">Serviços</a><a href="#/profissionais" data-nav="profissionais">Profissionais</a><a href="#/quero-ser-agente" data-nav="quero-ser-agente">Agentes</a></nav>
+    <nav class="desktop-nav" aria-label="Navegação principal"><a href="#/catalogo" data-nav="catalogo">Catálogo</a><a href="#/servicos" data-nav="servicos">Serviços</a><a href="#/profissionais" data-nav="profissionais">Profissionais</a><a href="#/quero-ser-agente" data-nav="quero-ser-agente">Agentes</a>${currentUser()?.role === 'admin' ? '<a href="#/admin" data-nav="admin">Administração</a>' : ''}</nav>
     <div class="header-actions"><a class="header-login" href="#/${currentUser() ? 'perfil' : 'entrar'}">${currentUser() ? 'A minha conta' : 'Entrar'}</a><a class="btn btn-primary header-sell" href="#/publicar">Anunciar oferta</a></div>
   </header><nav id="mobile-tabs" aria-label="Navegação móvel"><a href="#/" data-nav="">${icon('inicio')}<span>Início</span></a><a href="#/catalogo" data-nav="catalogo">${icon('pesquisa')}<span>Explorar</span></a><a href="#/servicos" data-nav="servicos">${icon('agente')}<span>Serviços</span></a><a href="#/portfolio" data-nav="portfolio">${icon('portfolio')}<span>Portefólio</span></a><button type="button" data-action="more">${icon('mais')}<span>Mais</span></button></nav>`;
   document.querySelector('.site-footer')?.remove();
@@ -514,7 +514,8 @@ document.addEventListener('submit', async event => {
       await db.signIn(email.trim(), values.password || values['agent-password']);
       form.reset();
       toast('Sessão iniciada.');
-      location.hash = currentUser()?.role === 'agent' ? '#/agente' : '#/perfil';
+      const role = currentUser()?.role;
+      location.hash = role === 'admin' ? '#/admin' : role === 'agent' ? '#/agente' : '#/perfil';
       await route();
     } else if (kind === 'signup') {
       const response = await db.signUp(values.name.trim(), values.email.trim(), values.password, redirectUrl);
@@ -660,7 +661,7 @@ document.addEventListener('click', async event => {
     try { await window.PALANCAO_DB.closeAgentRequest(action.dataset.id); toast('Pedido fechado.'); await route(); }
     catch (error) { toast(error.message || 'Não foi possível fechar o pedido.', 'error'); }
   }
-  if (kind === 'more') openSheet(`<span class="eyebrow">Navegação</span><h2>Mais no PALANCÃO</h2><div class="sheet-links"><a href="#/categorias">${icon('categorias')}Categorias</a><a href="#/profissionais">${icon('portfolio')}Profissionais</a><a href="#/favoritos">${icon('favoritos')}Favoritos</a><a href="#/mensagens">${icon('mensagens')}Mensagens</a><a href="#/quero-ser-agente">${icon('agente')}Quero ser agente</a><a href="#/contacto">${icon('mais')}Ajuda e suporte</a><a href="#/entrar">${icon('perfil')}Entrar / criar conta</a></div>`);
+  if (kind === 'more') openSheet(`<span class="eyebrow">Navegação</span><h2>Mais no PALANCÃO</h2><div class="sheet-links"><a href="#/categorias">${icon('categorias')}Categorias</a><a href="#/profissionais">${icon('portfolio')}Profissionais</a><a href="#/favoritos">${icon('favoritos')}Favoritos</a><a href="#/mensagens">${icon('mensagens')}Mensagens</a><a href="#/quero-ser-agente">${icon('agente')}Quero ser agente</a>${currentUser()?.role === 'admin' ? `<a href="#/admin">${icon('perfil')}Administração</a>` : ''}<a href="#/contacto">${icon('mais')}Ajuda e suporte</a><a href="#/entrar">${icon('perfil')}Entrar / criar conta</a></div>`);
   if (kind === 'close-sheet') $('.sheet-backdrop')?.remove();
 });
 
