@@ -143,6 +143,10 @@
       const { data, error } = await ensureClient().auth.signUp({ email, password, options: { data: { display_name: name }, emailRedirectTo: redirectTo } });
       if (error) throw fail('Não foi possível criar a conta', error); return data;
     },
+    async resendSignupConfirmation(email, redirectTo) {
+      const { data, error } = await ensureClient().auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } });
+      if (error) throw fail('Não foi possível reenviar a confirmação', error); return data;
+    },
     async recover(email, redirectTo) { const { data, error } = await ensureClient().auth.resetPasswordForEmail(email, { redirectTo }); if (error) throw fail('Não foi possível solicitar recuperação', error); return data; },
     async updatePassword(password) { requireUser(); const { data, error } = await ensureClient().auth.updateUser({ password }); if (error) throw fail('Não foi possível atualizar a palavra-passe', error); return data; },
     async signOut() { const { error } = await ensureClient().auth.signOut(); if (error) throw fail('Não foi possível terminar sessão', error); state.session = null; await hydrate(null); return true; },

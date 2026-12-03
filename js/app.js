@@ -183,23 +183,24 @@ function productDetails(item, kind) {
 function authPage(kind) {
   const isSignup = kind === 'signup';
   const isRecover = kind === 'recover';
-  const title = isSignup ? 'Cria a tua conta' : isRecover ? 'Recuperar acesso' : 'Bem-vindo de volta';
-  const subtitle = isSignup ? 'Encontra produtos digitais, fala com vendedores e publica as tuas ofertas.' : isRecover ? 'Introduz o e-mail associado à conta.' : 'Entra para conversar, guardar favoritos ou gerir os teus anúncios.';
+  const isResend = kind === 'resend';
+  const title = isSignup ? 'Cria a tua conta' : isRecover ? 'Recuperar acesso' : isResend ? 'Reenviar confirmação' : 'Bem-vindo de volta';
+  const subtitle = isSignup ? 'Encontra produtos digitais, fala com vendedores e publica as tuas ofertas.' : isRecover ? 'Introduz o e-mail associado à conta.' : isResend ? 'Introduz o e-mail usado no registo para receber uma nova mensagem de confirmação.' : 'Entra para conversar, guardar favoritos ou gerir os teus anúncios.';
   return page(`<div class="auth-layout"><aside class="auth-aside"><a class="auth-logo" href="#/"><img src="assets/img/logo.png" alt="PALANCÃO"></a>
       <span class="eyebrow">O mercado digital angolano</span><h2>As tuas ideias<br><span class="accent-text">merecem chegar longe.</span></h2><p>Descobre produtos digitais e encontra profissionais para o teu próximo projecto.</p>
       <div class="auth-art"><img src="assets/img/hero.png" alt="Comunidade PALANCÃO"></div>
       <div class="auth-points"><span>${icon('categorias')} Descoberta simples</span><span>${icon('agente')} Agente opcional para produtos</span></div>
     </aside><section class="auth-card"><span class="eyebrow">Conta PALANCÃO</span><h1>${title}</h1><p class="auth-subtitle">${subtitle}</p>
       ${notice('Acesso seguro', 'As credenciais são enviadas directamente ao Supabase Auth; o PALANCÃO não guarda palavras-passe.')}
-      <form data-form="${isSignup ? 'signup' : isRecover ? 'recover' : 'login'}" novalidate>
+      <form data-form="${isSignup ? 'signup' : isRecover ? 'recover' : isResend ? 'resend-confirmation' : 'login'}" novalidate>
         ${isSignup ? field('Nome completo', 'name', 'autocomplete=name') : ''}
         ${field('E-mail', 'email', 'type=email autocomplete=email')}
-        ${isRecover ? '' : `<div class="field"><label class="required" for="password">Palavra-passe</label><div class="password-field"><input id="password" name="password" type="password" minlength="8" autocomplete="${isSignup ? 'new-password' : 'current-password'}" required placeholder="${isSignup ? 'Pelo menos 8 caracteres' : 'A tua palavra-passe'}"><button type="button" class="password-toggle" data-action="toggle-password" aria-label="Mostrar palavra-passe">Mostrar</button></div>${isSignup ? '<small class="field-hint">Usa pelo menos 8 caracteres.</small>' : ''}</div>`}
+        ${isRecover || isResend ? '' : `<div class="field"><label class="required" for="password">Palavra-passe</label><div class="password-field"><input id="password" name="password" type="password" minlength="8" autocomplete="${isSignup ? 'new-password' : 'current-password'}" required placeholder="${isSignup ? 'Pelo menos 8 caracteres' : 'A tua palavra-passe'}"><button type="button" class="password-toggle" data-action="toggle-password" aria-label="Mostrar palavra-passe">Mostrar</button></div>${isSignup ? '<small class="field-hint">Usa pelo menos 8 caracteres.</small>' : ''}</div>`}
         ${isSignup ? '<label class="consent-row"><input type="checkbox" name="terms" required><span>Li e aceito os <a href="#/termos">termos e a política de privacidade</a>.</span></label>' : ''}
-        <button class="btn btn-primary full-width" type="submit">${isSignup ? 'Criar conta' : isRecover ? 'Enviar instruções' : 'Entrar'}</button>
-        <p class="form-feedback" data-feedback="${isSignup ? 'signup' : isRecover ? 'recover' : 'login'}" aria-live="polite"></p>
+        <button class="btn btn-primary full-width" type="submit">${isSignup ? 'Criar conta' : isRecover ? 'Enviar instruções' : isResend ? 'Reenviar confirmação' : 'Entrar'}</button>
+        <p class="form-feedback" data-feedback="${isSignup ? 'signup' : isRecover ? 'recover' : isResend ? 'resend-confirmation' : 'login'}" aria-live="polite"></p>
       </form>
-      <div class="auth-links">${isRecover ? '<a href="#/entrar">Voltar ao início de sessão</a>' : isSignup ? '<span>Já tens conta?</span> <a href="#/entrar">Entrar</a>' : '<a href="#/recuperar">Esqueci-me da palavra-passe</a><span>·</span><a href="#/criar-conta">Criar conta</a>'}</div>
+      <div class="auth-links">${isRecover || isResend ? '<a href="#/entrar">Voltar ao início de sessão</a>' : isSignup ? '<span>Já tens conta?</span> <a href="#/entrar">Entrar</a><span>·</span><a href="#/reenviar-confirmacao">Reenviar confirmação</a>' : '<a href="#/recuperar">Esqueci-me da palavra-passe</a><span>·</span><a href="#/reenviar-confirmacao">Reenviar confirmação</a><span>·</span><a href="#/criar-conta">Criar conta</a>'}</div>
       <div class="agent-login-link"><span>És agente verificado?</span><a href="#/entrar-agente">Aceder à área de agente →</a></div>
     </section></div>`);
 }
@@ -375,6 +376,7 @@ const ROUTES = {
   '/entrar': async () => authPage('login'),
   '/criar-conta': async () => authPage('signup'),
   '/recuperar': async () => authPage('recover'),
+  '/reenviar-confirmacao': async () => authPage('resend'),
   '/definir-palavra-passe': async () => passwordResetPage(),
   '/entrar-agente': async () => agentLoginPage(),
   '/agente': async () => agentArea(),
@@ -522,6 +524,10 @@ document.addEventListener('submit', async event => {
       await db.recover(values.email.trim(), redirectUrl);
       form.reset();
       showFormFeedback(form, 'Se existir uma conta para esse endereço, receberás as instruções de recuperação.', 'success');
+    } else if (kind === 'resend-confirmation') {
+      await db.resendSignupConfirmation(values.email.trim(), redirectUrl);
+      form.reset();
+      showFormFeedback(form, 'Se existir uma conta por confirmar para esse endereço, receberás uma nova mensagem.', 'success');
     } else if (kind === 'update-password') {
       await db.updatePassword(values['new-password']);
       form.reset();
