@@ -53,9 +53,9 @@ const categorySelect = () => `
       ${CATEGORIES.map((category, index) => `<option value="${index}">${escapeHTML(category)}</option>`).join('')}
     </select>
   </div>`;
-const area = (label, name, hint = '', required = true) => `
+const area = (label, name, hint = '', required = true, attributes = '') => `
   <div class="field"><label ${required ? 'class="required"' : ''} for="${name}">${label}</label>
-    <textarea id="${name}" name="${name}" rows="4" ${required ? 'required' : ''}></textarea>
+    <textarea id="${name}" name="${name}" rows="4" ${required ? 'required' : ''} ${attributes}></textarea>
     ${hint ? `<small class="field-hint">${hint}</small>` : ''}
   </div>`;
 const emptyState = (title, copy, action = '') => `
@@ -247,7 +247,7 @@ function publishForm(kind) {
   const isProduct = kind === 'produto';
   return requireAccount(page(`<a class="back-link" href="#/publicar">← Voltar à escolha</a><div class="page-heading"><span class="eyebrow">${isProduct ? 'Produto digital' : 'Serviço profissional'} · 1 de 1</span><h1>${isProduct ? 'Apresenta o teu produto' : 'Apresenta o teu serviço'}</h1><p>Uma descrição clara e uma boa imagem ajudam as pessoas a perceber o valor da tua oferta.</p></div>
     ${notice('Anúncio para revisão', 'O anúncio será guardado como pendente. A plataforma não processa pagamentos nem guarda dados de recebimento.')}
-    <form class="form-card" data-form="listing" novalidate><input type="hidden" name="kind" value="${isProduct ? 'product' : 'service'}">${imageUpload()}${field(isProduct ? 'Nome do produto' : 'Nome do serviço', 'title', 'maxlength=90 placeholder="Ex.: Guia de fotografia para iniciantes"')}${categorySelect()}${area('Descrição', 'description', 'Explica o que está incluído, para quem é e como será entregue.')}
+    <form class="form-card" data-form="listing" novalidate><input type="hidden" name="kind" value="${isProduct ? 'product' : 'service'}">${imageUpload()}${field(isProduct ? 'Nome do produto' : 'Nome do serviço', 'title', 'maxlength=90 placeholder="Ex.: Guia de fotografia para iniciantes"')}${categorySelect()}${area('Descrição', 'description', 'Explica o que está incluído, para quem é e como será entregue.', true, 'minlength=10 maxlength=6000')}
       <div class="form-row">${field(isProduct ? 'Preço do produto (Kz)' : 'Preço fixo (Kz)', 'price', 'type=number min=1 inputmode=numeric placeholder="Ex.: 15000"', false, isProduct ? 'Combina o preço antes de iniciar a compra.' : 'Se o preço variar, deixa em branco e indica “sob orçamento”.')}</div>
       ${isProduct ? `<fieldset class="payment-fieldset"><legend>Informação de pagamento</legend><p>Os pagamentos são combinados directamente entre comprador e vendedor. A plataforma não os processa.</p><div class="check-row"><label><input type="checkbox" name="pay" value="paypay"> PayPay AO</label><label><input type="checkbox" name="pay" value="mcx"> Multicaixa Express</label></div>${notice('Privacidade', 'Não recolhemos nem guardamos dados de recebimento nesta versão.')}</fieldset>` : `${field('WhatsApp de contacto (opcional)', 'whatsapp', 'type=tel placeholder="+244 …" autocomplete=tel', false, 'Será apresentado no anúncio se optares por contacto directo.')}`}
       <div class="form-actions"><button class="btn btn-primary" type="submit">Enviar para revisão</button><a class="btn btn-secondary" href="#/publicar">Cancelar</a></div><p class="form-feedback" data-feedback="listing" aria-live="polite"></p></form>`));

@@ -166,7 +166,7 @@
     async createListing(fields, imageFile) {
       const user = requireUser(); let path = null;
       if (imageFile) { const file = await webpFile(imageFile); path = `${user.id}/${crypto.randomUUID()}.webp`; await upload('listing-images', path, file); }
-      const row = { category_id: Number(fields.category_id), kind: fields.kind, title: fields.title, description: fields.description, price_kz: fields.price_kz === '' || fields.price_kz == null ? null : Number(fields.price_kz), image_path: path, whatsapp: fields.whatsapp || null, payment_methods: fields.kind === 'service' ? [] : (fields.payment_methods || []) };
+      const row = { seller_id: user.id, category_id: Number(fields.category_id), kind: fields.kind, title: fields.title, description: fields.description, price_kz: fields.price_kz === '' || fields.price_kz == null ? null : Number(fields.price_kz), image_path: path, whatsapp: fields.whatsapp || null, payment_methods: fields.kind === 'service' ? [] : (fields.payment_methods || []) };
       const { data, error } = await ensureClient().from('listings').insert(row).select().single();
       if (error) { if (path) await ensureClient().storage.from('listing-images').remove([path]); throw fail('Não foi possível criar anúncio', error); }
       return data;
