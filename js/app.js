@@ -112,6 +112,7 @@ async function catalogPage(params = new URLSearchParams(), title = 'Explorar o c
   const kindFilter = params.get('k') || '';
   const maxPrice = Number(params.get('max') || 0);
   const order = params.get('o') || '';
+  const activeFilterCount = [categoryFilter, kindFilter, maxPrice, order].filter(Boolean).length;
   let results = allItems.filter(item => {
     const itemTitle = String(item.title || item.t || '').toLocaleLowerCase('pt');
     const description = String(item.description || item.desc || '').toLocaleLowerCase('pt');
@@ -130,15 +131,17 @@ async function catalogPage(params = new URLSearchParams(), title = 'Explorar o c
     if (order === 'desc') return Number(b.price ?? b.p ?? 0) - Number(a.price ?? a.p ?? 0);
     return 0;
   });
-  return `<section class="page-heading"><span class="eyebrow">Produtos e serviços digitais</span><h1>${title}</h1>
+  return `<section class="page-heading catalog-heading"><span class="eyebrow">Produtos e serviços digitais</span><h1>${title}</h1>
     <p>Descobre ofertas publicadas pela comunidade. A pesquisa é aberta; para conversar, será necessária uma conta.</p></section>
-    <form class="filter-panel" data-form="filter" role="search">
-      <div class="field filter-search"><label for="q">O que procuras?</label><input id="q" name="q" value="${escapeHTML(query)}" placeholder="Ex.: logótipo, e-book, website"></div>
-      <div class="field"><label for="c">Categoria</label><select id="c" name="c"><option value="">Todas</option>${CATEGORIES.map((name, index) => `<option value="${index}" ${categoryFilter === String(index) ? 'selected' : ''}>${escapeHTML(name)}</option>`).join('')}</select></div>
-      <div class="field"><label for="k">Tipo</label><select id="k" name="k"><option value="">Tudo</option><option value="product" ${kindFilter === 'product' ? 'selected' : ''}>Produtos</option><option value="service" ${kindFilter === 'service' ? 'selected' : ''}>Serviços</option></select></div>
-      <div class="field"><label for="max">Preço máximo</label><input id="max" name="max" type="number" min="0" inputmode="numeric" value="${maxPrice || ''}" placeholder="Kz"></div>
-      <div class="field"><label for="o">Ordenar por</label><select id="o" name="o"><option value="">Recomendados</option><option value="asc" ${order === 'asc' ? 'selected' : ''}>Menor preço</option><option value="desc" ${order === 'desc' ? 'selected' : ''}>Maior preço</option></select></div>
-      <button class="btn btn-primary filter-submit">Aplicar filtros</button>
+    <form class="filter-panel filter-panel-compact" data-form="filter" role="search">
+      <div class="filter-primary"><div class="field filter-search"><label for="q">O que procuras?</label><input id="q" name="q" value="${escapeHTML(query)}" placeholder="Ex.: logótipo, e-book, website"></div><button class="btn btn-primary filter-submit" type="submit">${icon('pesquisa')} Pesquisar</button></div>
+      <details class="filter-options" ${activeFilterCount ? 'open' : ''}><summary>Filtros${activeFilterCount ? ` <span>${activeFilterCount} activos</span>` : ''}</summary><div class="filter-grid">
+        <div class="field"><label for="c">Categoria</label><select id="c" name="c"><option value="">Todas</option>${CATEGORIES.map((name, index) => `<option value="${index}" ${categoryFilter === String(index) ? 'selected' : ''}>${escapeHTML(name)}</option>`).join('')}</select></div>
+        <div class="field"><label for="k">Tipo</label><select id="k" name="k"><option value="">Tudo</option><option value="product" ${kindFilter === 'product' ? 'selected' : ''}>Produtos</option><option value="service" ${kindFilter === 'service' ? 'selected' : ''}>Serviços</option></select></div>
+        <div class="field"><label for="max">Preço máximo</label><input id="max" name="max" type="number" min="0" inputmode="numeric" value="${maxPrice || ''}" placeholder="Kz"></div>
+        <div class="field"><label for="o">Ordenar por</label><select id="o" name="o"><option value="">Recomendados</option><option value="asc" ${order === 'asc' ? 'selected' : ''}>Menor preço</option><option value="desc" ${order === 'desc' ? 'selected' : ''}>Maior preço</option></select></div>
+        <button class="btn btn-secondary filter-submit" type="submit">Aplicar filtros</button>
+      </div></details>
     </form>
     <div class="catalog-toolbar"><strong>${results.length} ${results.length === 1 ? 'anúncio' : 'anúncios'}</strong><a href="#/catalogo">Limpar filtros</a></div>
     ${results.length ? `<div class="listing-grid">${results.map(listingCard).join('')}</div>` : emptyState(
@@ -210,14 +213,14 @@ function homePage() {
   return `<div class="wrap home-wrap"><section class="hero-panel"><div class="hero-copy"><span class="eyebrow">O mercado digital angolano</span><h1>Tu queres,<br><span class="accent-text">nós temos.</span></h1>
       <p>Encontra produtos digitais e profissionais para dar vida às tuas ideias. Ou anuncia o que sabes fazer.</p>
       <form class="hero-search" data-form="search" role="search"><label class="visually-hidden" for="home-search">Pesquisar no catálogo</label><input id="home-search" name="q" placeholder="O que procuras hoje?" autocomplete="off"><button class="btn btn-primary" aria-label="Pesquisar">${icon('pesquisa')}</button></form>
-      <div class="button-row hero-actions"><a class="btn btn-primary" href="#/catalogo">${icon('portfolio')} Eu quero · Explorar produtos</a><a class="btn btn-secondary" href="#/publicar">+ Anunciar oferta</a></div>
-      <div class="hero-trust"><span>${icon('categorias')} Produtos e serviços digitais</span><span>${icon('agente')} Agente opcional nas compras de produtos</span></div>
+      <div class="button-row hero-actions"><a class="btn btn-primary" href="#/catalogo">${icon('portfolio')} Explorar catálogo</a><a class="btn btn-secondary" href="#/publicar">+ Anunciar</a></div>
+      <div class="hero-trust"><span>${icon('agente')} Agente opcional para produtos</span></div>
     </div><div class="hero-art"><img src="assets/img/hero.png" alt="Duas pessoas a descobrir e anunciar no PALANCÃO"></div>
   </section>
-  <section class="section-block"><div class="section-heading"><div><span class="eyebrow">Começa por aqui</span><h2>Explora por categoria</h2></div><a class="inline-link" href="#/categorias">Ver todas <span>→</span></a></div><div class="category-strip">${CATEGORIES.map(categoryChip).join('')}</div></section>
-  <section class="section-block"><div class="section-heading"><div><span class="eyebrow">Novas oportunidades</span><h2>Recém-publicados</h2></div><a class="inline-link" href="#/catalogo">Ver catálogo <span>→</span></a></div>
-    ${ITEMS.length ? `<div class="listing-grid">${ITEMS.slice(0, 6).map(listingCard).join('')}</div>` : emptyState('Estamos a preparar o catálogo', 'As ofertas vão aparecer aqui à medida que os utilizadores publicarem produtos e serviços.', '<a class="btn btn-secondary" href="#/catalogo">Explorar o catálogo</a>')}
+  <section class="section-block recent-section"><div class="section-heading"><div><span class="eyebrow">Novas oportunidades</span><h2>Recém-publicados</h2></div><a class="inline-link" href="#/catalogo">Ver catálogo <span>→</span></a></div>
+    ${ITEMS.length ? `<div class="listing-grid">${ITEMS.slice(0, 6).map(listingCard).join('')}</div>` : `<div class="empty-state empty-state-compact"><p>As ofertas publicadas vão aparecer aqui.</p><a class="inline-link" href="#/catalogo">Explorar o catálogo <span>→</span></a></div>`}
   </section>
+  <section class="section-block category-section"><div class="section-heading"><div><span class="eyebrow">Começa por aqui</span><h2>Explora por categoria</h2></div><a class="inline-link" href="#/categorias">Ver todas <span>→</span></a></div><div class="category-strip">${CATEGORIES.map(categoryChip).join('')}</div></section>
   <section class="section-block how-section"><div class="section-heading"><div><span class="eyebrow">Claro e simples</span><h2>Compra com mais confiança</h2></div></div><div class="how-grid">
     <article class="how-card"><span class="step-number">01</span><h3>Encontra uma oferta</h3><p>Pesquisa produtos digitais ou serviços e consulta os detalhes do vendedor.</p></article>
     <article class="how-card"><span class="step-number">02</span><h3>Fala directamente</h3><p>Combina o que está incluído, o prazo e o preço pela plataforma ou WhatsApp.</p></article>
