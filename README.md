@@ -1,30 +1,72 @@
 # PALANCÃO — tu queres, nós temos.
 
-Marketplace de produtos e serviços digitais para Angola. Esta versão é um frontend estático (HTML, CSS e JavaScript), sem build, publicado pelo GitHub Pages.
+Marketplace de descoberta e contacto para produtos e serviços digitais em Angola. O frontend é HTML, CSS e JavaScript vanilla, publicado no GitHub Pages e ligado ao projecto Supabase PALANCÃO.
 
-## Navegação e fluxos previstos
+## Funcionalidades ligadas
 
-- **Eu quero / Catálogo:** explorar produtos e serviços, pesquisar e filtrar por categoria, tipo e preço.
-- **Produtos digitais:** ver o anúncio e o perfil do vendedor, falar directamente ou pedir ajuda opcional de um agente verificado. A comissão do agente é 5% do valor da compra.
-- **Serviços:** negociar directamente com o profissional; a intermediação de agente não se aplica.
-- **Anunciar:** criar perfil profissional e publicar produto ou serviço.
-- **Agentes:** candidatura revista pela administração; após aprovação, o agente recebe ID e credenciais temporárias, completa o perfil e indica áreas de actuação.
-- **Administração:** rever publicações e denúncias, gerir agentes e escolher anúncios que aparecem em destaque. Os produtos da administração são apresentados como anúncios normais, sem uma etiqueta pública de administrador.
+- Catálogo público de anúncios publicados, pesquisa, filtros, destaques aprovados e perfis públicos de vendedores.
+- Registo, início de sessão, recuperação e redefinição de palavra-passe pelo Supabase Auth.
+- Perfil público do utilizador, anúncios próprios pendentes de moderação e upload de imagens para Storage.
+- Favoritos, conversas privadas por anúncio, notificações, denúncias e pedidos opcionais de apoio de agente para produtos digitais.
+- Painel de moderação restrito a administradores autenticados; a aprovação de agentes atribui o papel no servidor numa operação atómica.
 
-## Estado desta versão
+As funcionalidades continuam sujeitas à configuração de Auth descrita abaixo e a testes com contas e dados de teste antes da utilização pública. O painel de administração não concede permissões por si só.
 
-O catálogo começa vazio e só deve mostrar anúncios reais aprovados. Não há autenticação, persistência, mensagens privadas, denúncias, avaliações nem acções de administração ligadas ao backend. As telas explicam quando uma acção não está activa. Os formulários de conta não guardam palavras-passe nem fingem iniciar sessão.
+## Configuração Supabase
 
-A navegação, categorias, pesquisa, filtros, tema, estados vazios, composição visual das páginas, validação e pré-visualização de imagens funcionam no frontend. A imagem original tem limite de 3 MB, é validada por tipo real e optimizada para WebP, até 1600 px.
+O cliente usa `js/supabase-config.js`, que contém apenas a URL do projecto e a chave publicável. Essa chave pode estar no frontend e não substitui as políticas RLS. Nunca adicionar `service_role`, palavras-passe, tokens privados ou credenciais de utilizador a este repositório.
 
-## Agente e pagamentos
+No Dashboard Supabase, em **Authentication → URL Configuration**, configurar:
 
-A ajuda do agente é opcional e aplica-se a compras de produtos digitais. No fluxo descrito pelo proprietário, comprador e vendedor transferem directamente para o agente atribuído; este aguarda a confirmação do comprador e depois paga ao vendedor, retendo 5%. Esta transferência não é processada nem registada pelo PALANCÃO. Antes de produção, devem ser revistos o enquadramento jurídico, os termos, a forma de verificação do agente e as instruções de segurança para transferências.
+- **Site URL:** `https://agostinhomucunda.github.io/Palancao/`
+- **Redirect URLs permitidos:** `https://agostinhomucunda.github.io/Palancao/` e `https://agostinhomucunda.github.io/Palancao/**`
 
-Para serviços, comprador e profissional combinam directamente o trabalho e o pagamento. Uma avaliação só deve poder ser publicada após o fluxo real de serviço estar integrado.
+A configuração do URL de Auth não está disponível pelo conector usado nesta integração, por isso tem de ser confirmada no Dashboard. O registo e a recuperação enviam redireccionamentos para a raiz actual do GitHub Pages.
 
-## Desenvolvimento
+As migrações SQL versionadas estão em `supabase/migrations/`. As funções auxiliares `SECURITY DEFINER` residem no schema `private`, que deve continuar fora da lista de schemas expostos pelo PostgREST. A RPC pública de aprovação é `SECURITY INVOKER`; a implementação privada valida o papel de administrador e só então altera candidatura, papel e perfil verificado do agente.
 
-Abrir `index.html` ou executar `python3 -m http.server 8000`. A camada de dados futura deve ficar centralizada nos adaptadores de `js/app.js`. O contrato de integração e as regras de segurança estão em `SUPABASE_HANDOFF.md`.
+### Primeiro administrador
 
-Não guardar segredos no frontend. Nunca confiar num papel de administrador ou agente definido apenas no browser. Aplicar RLS às tabelas e validar os papéis no servidor.
+O primeiro papel `admin` tem de ser atribuído manualmente no **SQL Editor** do Supabase, depois de a conta proprietária existir no Auth. Substitui o endereço pelo e-mail da conta proprietária e executa o comando apenas uma vez, depois de confirmar que a consulta devolve exactamente a conta pretendida:
+
+```sql
+select id, email from auth.users where lower(email) = lower('SUBSTITUIR_PELO_EMAIL_DO_PROPRIETARIO');
+
+insert into public.user_roles (user_id, role, granted_by)
+select id, 'admin', id
+from auth.users
+where lower(email) = lower('SUBSTITUIR_PELO_EMAIL_DO_PROPRIETARIO');
+```
+
+Não há botão de auto-promoção no site. A conta inicial deve ser protegida com palavra-passe forte e confirmação de e-mail.
+
+## Regras de produto e pagamentos
+
+“Eu quero” abre o catálogo; não cria pedidos nem propostas. Qualquer utilizador autenticado pode anunciar, mas os anúncios ficam pendentes até serem aprovados. Anúncios administrativos surgem como anúncios normais, sem etiqueta pública de administração.
+
+O apoio de agente é opcional e só se aplica a produtos digitais. O PALANCÃO regista pedidos e atribuições, mas quaisquer condições, transferências ou comissões são acordadas fora do site. A plataforma não processa, regista nem guarda pagamentos, transferências, comprovativos, vendas ou comissões. Para serviços, comprador e profissional combinam directamente o trabalho e o pagamento; não há agente.
+
+Os métodos PayPay AO e Multicaixa Express são apenas opções indicadas pelo vendedor. Esta versão não recolhe nem guarda números de conta ou outros dados de recebimento. Os textos jurídicos e o enquadramento da actividade de agentes devem ser revistos antes do lançamento.
+
+## Segurança e validação
+
+As tabelas têm RLS; papéis de `admin` e `agent` são verificados no servidor. Imagens de anúncios e avatares têm limites de tamanho e tipo. Mensagens e anexos dependem de participação autorizada. Não usar dados reais sensíveis nos testes.
+
+Verificações locais:
+
+```bash
+node --check js/app.js
+node --check js/supabase-client.js
+node --check js/supabase-config.js
+python3 -m http.server 8000
+```
+
+Abrir `http://localhost:8000/`. Confirmar redirects Auth no Supabase e testar registo, login, recuperação, publicação pendente, uploads, mensagens, denúncias, favoritos e permissões administrativas antes de produção. Os termos e a política de privacidade permanecem provisórios.
+
+## Ficheiros principais
+
+- `js/supabase-config.js`: endpoint e chave publicável.
+- `js/supabase-client.js`: adaptadores Supabase Auth, dados e Storage.
+- `js/app.js`: navegação, páginas e handlers do frontend.
+- `supabase/migrations/`: esquema, RLS e funções auxiliares versionadas.
+- `SUPABASE_HANDOFF.md`: regras de produto, privacidade e limites de integração.

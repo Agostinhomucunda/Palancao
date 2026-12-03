@@ -76,3 +76,13 @@ O frontend limita o ficheiro original a 3 MB, valida JPEG/PNG/WebP pela assinatu
 6. Documentar variáveis de ambiente e publicação.
 
 O texto jurídico, a política de privacidade e os termos da intermediação externa do agente devem ser revistos antes de produção.
+
+## Estado da integração (2026-12-04)
+
+- Projecto Supabase PALANCÃO (`lshiwaxtezhlekldwhes`) activo em `eu-west-1`; migrações `20261203194500_initial_marketplace`, `20261203195600_harden_definer_functions`, `20261203200300_secure_agent_approval`, `20261204000800_hide_agent_approval_definer` e `20261204001000_unique_conversation_per_listing_buyer` aplicadas.
+- As 14 tabelas do schema `public` têm RLS activo. A auditoria Supabase não reporta avisos de segurança depois de mover helpers `SECURITY DEFINER` para `private`; a RPC pública de aprovação de agente é `SECURITY INVOKER` e delega para uma função privada que exige papel `admin`.
+- Os avisos actuais de performance são informativos: chaves estrangeiras sem índices de cobertura e índices ainda não usados num projecto sem volume de dados. Reavaliar com tráfego real, sem apagar índices às cegas.
+- O frontend liga catálogo público, Auth, perfis, anúncios pendentes, favoritos, conversas, notificações, denúncias, pedidos de assistência, moderação e atribuição de agentes. Não existe checkout, pagamento, carteira, registo de transferência ou tratamento de comissão.
+- Verificações feitas: `node --check` nos módulos, `git diff --check`, resposta HTTP local, renderização da home/login/registo/catálogo e leitura pública do catálogo. Não foi criada uma conta de teste nem submetidos dados de Auth.
+- Antes de produção: configurar manualmente no Dashboard Auth o Site URL e os redirects GitHub Pages documentados no README; atribuir o primeiro papel `admin` pelo SQL Editor apenas após validar a conta proprietária; testar com contas de teste os fluxos Auth, RLS, Storage, mensagens e papéis. O conector usado não expõe a configuração da URL de Auth.
+- Manter o schema `private` fora da lista de schemas expostos pelo PostgREST. Não adicionar chaves privadas ao frontend.
