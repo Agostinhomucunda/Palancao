@@ -21,7 +21,7 @@ No Dashboard Supabase, em **Authentication → URL Configuration**, configurar:
 - **Site URL:** `https://agostinhomucunda.github.io/Palancao/`
 - **Redirect URLs permitidos:** `https://agostinhomucunda.github.io/Palancao/` e `https://agostinhomucunda.github.io/Palancao/**`
 
-A configuração do URL de Auth não está disponível pelo conector usado nesta integração, por isso tem de ser confirmada no Dashboard. O registo e a recuperação enviam redireccionamentos para a raiz actual do GitHub Pages.
+A configuração do URL de Auth não está disponível pelo conector usado nesta integração, por isso tem de ser confirmada no Dashboard. O registo e a recuperação usam `authRedirectUrl` em `js/supabase-config.js`, fixado na raiz pública do GitHub Pages, mesmo quando o formulário é aberto em `localhost`. O Supabase só aceita esse destino se estiver na lista de URLs permitidos. Um link com `otp_expired` já não é reutilizável; depois de confirmar esta configuração, deve ser solicitado um novo email de confirmação. Não partilhar o URL completo do email, pois contém o token de uso único. Ver [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) e [Password-based Auth](https://supabase.com/docs/guides/auth/passwords).
 
 As migrações SQL versionadas estão em `supabase/migrations/`. As funções auxiliares `SECURITY DEFINER` residem no schema `private`, que deve continuar fora da lista de schemas expostos pelo PostgREST. A RPC pública de aprovação é `SECURITY INVOKER`; a implementação privada valida o papel de administrador e só então altera candidatura, papel e perfil verificado do agente.
 

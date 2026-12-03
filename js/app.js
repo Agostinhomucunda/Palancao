@@ -506,7 +506,7 @@ document.addEventListener('submit', async event => {
     const fd = new FormData(form);
     const values = Object.fromEntries(fd.entries());
     const specialties = key => fd.getAll(key).map(Number).filter(Number.isInteger);
-    const redirectUrl = `${location.origin}${location.pathname}`;
+    const redirectUrl = window.PALANCAO_CONFIG?.authRedirectUrl || 'https://agostinhomucunda.github.io/Palancao/';
     if (kind === 'login' || kind === 'agent-login') {
       const email = values.email || values['agent-email'];
       await db.signIn(email.trim(), values.password || values['agent-password']);
