@@ -17,3 +17,6 @@ Abrir `index.html` ou, melhor: `python3 -m http.server 8000` e visitar `http://l
 ## Regras respeitadas
 Só PayPay AO e Multicaixa Express (nunca PayPal) · sem chaves no código · imagens >3 MB rejeitadas · vendedor = modo ativado na conta normal · agente só via WhatsApp + registo por admin.
 Nota: as referências visuais mostram PayPal e estatísticas (+12K…); seguiu-se o prompt mestre (sem PayPal, sem números inventados).
+
+## Regras de negócio (atualizadas)
+O site não recebe nem regista dinheiro. Produtos: conversa e agente opcional (paga ao agente, que retém até confirmação e envia ao vendedor com 5%). Serviços: contacto direto, WhatsApp opcional. Navegar é livre; login só para conversar, solicitar agente, publicar, favoritar e denunciar.
